@@ -55,8 +55,10 @@
 		"clsx": "^2.1.1"
 	},
 	"devDependencies": {
+		"@storybook/react-vite": "^10.2.8",
 		"@testing-library/dom": "^10.4.1",
-		"@testing-library/react": "^16.3.2"
+		"@testing-library/react": "^16.3.2",
+		"@wordpress/icons": "file:../icons"
 	},
 	"peerDependencies": {
 		"react": "^18.0.0"

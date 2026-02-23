@@ -11,7 +11,7 @@
  * Run manually (not part of CI). `wasm-vips` resolves through the workspace
  * via `@wordpress/vips`; console output is the script's user interface.
  */
-/* eslint-disable import/no-extraneous-dependencies */
+// eslint-disable-next-line import/no-unresolved
 import Vips from 'wasm-vips';
 import fs from 'node:fs';
 
@@ -73,4 +73,3 @@ try {
 	console.error( vips.error || vips.Error?.message || '(no extra detail)' );
 	process.exit( 1 );
 }
-/* eslint-enable import/no-extraneous-dependencies */
