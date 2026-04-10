@@ -2,7 +2,7 @@
  * WordPress dependencies
  */
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
-import { useMemo } from '@wordpress/element';
+import { useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getValueFromVariable } from '@wordpress/global-styles-engine';
 
@@ -15,22 +15,17 @@ import { useToolsPanelDropdownMenuProps } from './utils';
 import { setImmutably } from '../../utils/object';
 import { extractPresetSlug } from '../../utils/color-values';
 
+// The Color panel now only contains link and element (heading, button,
+// caption, h1–h6) controls. Top-level text color lives in the
+// Typography panel and top-level background color lives in the
+// Background panel.
 export function useHasColorPanel( settings ) {
-	const hasTextPanel = useHasTextPanel( settings );
-	const hasBackgroundPanel = useHasBackgroundColorPanel( settings );
 	const hasLinkPanel = useHasLinkPanel( settings );
 	const hasHeadingPanel = useHasHeadingPanel( settings );
 	const hasButtonPanel = useHasButtonPanel( settings );
 	const hasCaptionPanel = useHasCaptionPanel( settings );
 
-	return (
-		hasTextPanel ||
-		hasBackgroundPanel ||
-		hasLinkPanel ||
-		hasHeadingPanel ||
-		hasButtonPanel ||
-		hasCaptionPanel
-	);
+	return hasLinkPanel || hasHeadingPanel || hasButtonPanel || hasCaptionPanel;
 }
 
 export function useHasTextPanel( settings ) {
@@ -150,8 +145,6 @@ function encodeColorValueWithPalette( allColors, colorValue, slug ) {
 }
 
 const DEFAULT_CONTROLS = {
-	text: true,
-	background: true,
 	link: true,
 	heading: true,
 	button: true,
@@ -175,13 +168,6 @@ export default function ColorPanel( {
 	const areCustomGradientsEnabled = settings?.color?.customGradient;
 	const hasSolidColors = colors.length > 0 || areCustomSolidsEnabled;
 	const hasGradientColors = gradients.length > 0 || areCustomGradientsEnabled;
-	// When a block opts into background.gradient support, the gradient
-	// picker moves to the Background panel. Hide it here to avoid
-	// showing duplicate gradient controls.
-	const hasBackgroundGradientSupport = !! settings?.background?.gradient;
-	const showGradientColors =
-		hasGradientColors && ! hasBackgroundGradientSupport;
-
 	const decodeValue = ( rawValue ) =>
 		getValueFromVariable( { settings }, '', rawValue );
 
@@ -200,47 +186,6 @@ export default function ColorPanel( {
 		return gradientObject
 			? 'var:preset|gradient|' + gradientObject.slug
 			: gradientValue;
-	};
-
-	// BackgroundColor
-	const showBackgroundPanel = useHasBackgroundColorPanel( settings );
-	const backgroundColor = decodeValue( inheritedValue?.color?.background );
-	const userBackgroundColor = decodeValue( value?.color?.background );
-	const gradient = decodeValue( inheritedValue?.color?.gradient );
-	const userGradient = decodeValue( value?.color?.gradient );
-	const hasBackground = () =>
-		!! userBackgroundColor ||
-		( ! hasBackgroundGradientSupport && !! userGradient );
-	const setBackgroundColor = ( newColor, newSlug ) => {
-		const newValue = setImmutably(
-			value,
-			[ 'color', 'background' ],
-			encodeColorValueWithPalette( allColors, newColor, newSlug )
-		);
-		if ( ! hasBackgroundGradientSupport ) {
-			newValue.color.gradient = undefined;
-		}
-		onChange( newValue );
-	};
-	const setGradient = ( newGradient ) => {
-		const newValue = setImmutably(
-			value,
-			[ 'color', 'gradient' ],
-			encodeGradientValue( newGradient )
-		);
-		newValue.color.background = undefined;
-		onChange( newValue );
-	};
-	const resetBackground = () => {
-		const newValue = setImmutably(
-			value,
-			[ 'color', 'background' ],
-			undefined
-		);
-		if ( ! hasBackgroundGradientSupport ) {
-			newValue.color.gradient = undefined;
-		}
-		onChange( newValue );
 	};
 
 	// Links
@@ -288,178 +233,91 @@ export default function ColorPanel( {
 		onChange( newValue );
 	};
 
-	// Text Color
-	const showTextPanel = useHasTextPanel( settings );
 	const showCaptionPanel = useHasCaptionPanel( settings );
 	const showButtonPanel = useHasButtonPanel( settings );
 	const showHeadingPanel = useHasHeadingPanel( settings );
-	const textColor = decodeValue( inheritedValue?.color?.text );
-	const userTextColor = decodeValue( value?.color?.text );
-	const hasTextColor = () => !! userTextColor;
-	const setTextColor = ( newColor, newSlug ) => {
-		let changedObject = setImmutably(
-			value,
-			[ 'color', 'text' ],
-			encodeColorValueWithPalette( allColors, newColor, newSlug )
-		);
-		// Compare raw encoded references (e.g. `var:preset|color|slug`), not
-		// decoded hex values. Two palette entries can share the same hex but
-		// carry different slugs (e.g. `var:preset|color|dark-background` and
-		// `var:preset|color|dark-text` both resolving to `#000`); comparing decoded
-		// values would conflate them and incorrectly force the link color to
-		// follow the text color even when the user deliberately chose a
-		// different palette slot.
-		//
-		// Note: this is stricter than the previous decoded comparison.
-		// If text and link were stored in different formats that resolved to
-		// the same hex (e.g. one as `var:preset|color|x` and the other as
-		// `var(--wp--preset--color--x)`), the old check would sync them
-		// and this one will not. In practice this should not arise because
-		// both values are written through the same encoding path.
-		if (
-			inheritedValue?.color?.text ===
-			inheritedValue?.elements?.link?.color?.text
-		) {
-			changedObject = setImmutably(
-				changedObject,
-				[ 'elements', 'link', 'color', 'text' ],
-				encodeColorValueWithPalette( allColors, newColor, newSlug )
-			);
-		}
-
-		onChange( changedObject );
-	};
-	const resetTextColor = () => setTextColor( undefined );
 
 	// Elements
-	const elements = [
-		{
-			name: 'caption',
-			label: __( 'Captions' ),
-			showPanel: showCaptionPanel,
-		},
-		{
-			name: 'button',
-			label: __( 'Button' ),
-			showPanel: showButtonPanel,
-		},
-		{
-			name: 'heading',
-			label: __( 'Heading' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h1',
-			label: __( 'H1' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h2',
-			label: __( 'H2' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h3',
-			label: __( 'H3' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h4',
-			label: __( 'H4' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h5',
-			label: __( 'H5' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h6',
-			label: __( 'H6' ),
-			showPanel: showHeadingPanel,
-		},
-	];
+	const elements = useMemo(
+		() => [
+			{
+				name: 'caption',
+				label: __( 'Captions' ),
+				showPanel: showCaptionPanel,
+			},
+			{
+				name: 'button',
+				label: __( 'Button' ),
+				showPanel: showButtonPanel,
+			},
+			{
+				name: 'heading',
+				label: __( 'Heading' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h1',
+				label: __( 'H1' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h2',
+				label: __( 'H2' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h3',
+				label: __( 'H3' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h4',
+				label: __( 'H4' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h5',
+				label: __( 'H5' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h6',
+				label: __( 'H6' ),
+				showPanel: showHeadingPanel,
+			},
+		],
+		[ showCaptionPanel, showButtonPanel, showHeadingPanel ]
+	);
 
-	const resetAllFilter = ( previousValue ) => {
-		return {
-			...previousValue,
-			color: undefined,
-			elements: {
-				...previousValue?.elements,
-				link: {
-					...previousValue?.elements?.link,
-					color: undefined,
-					':hover': {
+	const resetAllFilter = useCallback(
+		( previousValue ) => {
+			return {
+				...previousValue,
+				elements: {
+					...previousValue?.elements,
+					link: {
+						...previousValue?.elements?.link,
 						color: undefined,
-					},
-				},
-				...elements.reduce( ( acc, element ) => {
-					return {
-						...acc,
-						[ element.name ]: {
-							...previousValue?.elements?.[ element.name ],
+						':hover': {
 							color: undefined,
 						},
-					};
-				}, {} ),
-			},
-		};
-	};
+					},
+					...elements.reduce( ( acc, element ) => {
+						return {
+							...acc,
+							[ element.name ]: {
+								...previousValue?.elements?.[ element.name ],
+								color: undefined,
+							},
+						};
+					}, {} ),
+				},
+			};
+		},
+		[ elements ]
+	);
 
 	const items = [
-		showTextPanel && {
-			key: 'text',
-			label: __( 'Text' ),
-			hasValue: hasTextColor,
-			resetValue: resetTextColor,
-			isShownByDefault: defaultControls.text,
-			indicators: [ textColor ],
-			tabs: [
-				{
-					key: 'text',
-					label: __( 'Text' ),
-					inheritedValue: textColor,
-					inheritedSlug: extractPresetSlug(
-						inheritedValue?.color?.text,
-						'color'
-					),
-					setValue: setTextColor,
-					userValue: userTextColor,
-				},
-			],
-		},
-		showBackgroundPanel && {
-			key: 'background',
-			label: __( 'Background' ),
-			hasValue: hasBackground,
-			resetValue: resetBackground,
-			isShownByDefault: defaultControls.background,
-			indicators: [
-				( showGradientColors ? gradient : undefined ) ??
-					backgroundColor,
-			],
-			tabs: [
-				hasSolidColors && {
-					key: 'background',
-					label: __( 'Color' ),
-					inheritedValue: backgroundColor,
-					inheritedSlug: extractPresetSlug(
-						inheritedValue?.color?.background,
-						'color'
-					),
-					setValue: setBackgroundColor,
-					userValue: userBackgroundColor,
-				},
-				showGradientColors && {
-					key: 'gradient',
-					label: __( 'Gradient' ),
-					inheritedValue: gradient,
-					setValue: setGradient,
-					userValue: userGradient,
-					isGradient: true,
-				},
-			].filter( Boolean ),
-		},
 		showLinkPanel && {
 			key: 'link',
 			label: __( 'Link' ),
