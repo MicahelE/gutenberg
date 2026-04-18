@@ -27,6 +27,7 @@ import {
 	setStyleForState,
 	useBlockStyleState,
 } from './block-style-state';
+import BlockColorContrastChecker from './contrast-checker';
 
 function omit( object, keys ) {
 	return Object.fromEntries(
@@ -226,6 +227,12 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 			value={ value }
 			onChange={ onChange }
 			defaultControls={ defaultControls }
+			colorContrastChecker={
+				<BlockColorContrastChecker
+					clientId={ clientId }
+					name={ name }
+				/>
+			}
 		/>
 	);
 }
