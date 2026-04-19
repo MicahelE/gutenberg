@@ -132,11 +132,6 @@
 			"count": 2
 		}
 	},
-	"packages/block-editor/src/components/global-styles/color-panel.js": {
-		"@wordpress/use-recommended-components": {
-			"count": 3
-		}
-	},
 	"packages/block-editor/src/components/global-styles/filters-panel.js": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
@@ -1585,11 +1580,6 @@
 	"packages/rich-text/src/hook/index.js": {
 		"react-hooks/refs": {
 			"count": 12
-		}
-	},
-	"packages/server-side-render/src/server-side-render.js": {
-		"react-hooks/refs": {
-			"count": 3
 		}
 	},
 	"packages/theme/src/stories/index.story.tsx": {
