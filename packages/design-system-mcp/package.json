@@ -47,7 +47,7 @@
 	},
 	"devDependencies": {
 		"@types/jest": "^29.5.14",
-		"storybook": "^10.2.8"
+		"storybook": "^10.4.3"
 	},
 	"publishConfig": {
 		"access": "public"
