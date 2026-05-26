@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Remove the `__experimentalImageEditor` component. The Media Editor modal is now the default crop experience and replaces the inline cropper that this export wrapped.
+
 ## 15.21.0 (2026-06-10)
 
 ### Code Quality

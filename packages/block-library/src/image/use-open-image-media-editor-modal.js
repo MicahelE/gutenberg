@@ -316,7 +316,7 @@ export function useOpenImageMediaEditorModal( {
 	);
 
 	const openImageMediaEditorModal = useCallback( async () => {
-		if ( ! id || ! openMediaEditorModal ) {
+		if ( ! id ) {
 			return;
 		}
 
@@ -357,5 +357,5 @@ export function useOpenImageMediaEditorModal( {
 		resolveAttachmentRecord,
 	] );
 
-	return id && openMediaEditorModal ? openImageMediaEditorModal : undefined;
+	return id ? openImageMediaEditorModal : undefined;
 }
