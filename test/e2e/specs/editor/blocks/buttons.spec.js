@@ -407,13 +407,26 @@ test.describe( 'Buttons', () => {
 		await page.keyboard.type( 'Content' );
 		await editor.openDocumentSettingsSidebar();
 
-		// Apply named colors to the first button.
+		// Apply named colors to the first button. Text and background color
+		// controls now live in the Typography and Background panels.
 		const settings = page.getByRole( 'region', {
 			name: 'Editor settings',
 		} );
-		await settings.getByRole( 'button', { name: 'Text' } ).click();
+		await settings
+			.locator( '.components-tools-panel' )
+			.filter( {
+				has: page.getByRole( 'heading', { name: 'Typography' } ),
+			} )
+			.getByRole( 'button', { name: 'Color', exact: true } )
+			.click();
 		await page.getByRole( 'option', { name: 'Cyan bluish gray' } ).click();
-		await settings.getByRole( 'button', { name: 'Background' } ).click();
+		await settings
+			.locator( '.components-tools-panel' )
+			.filter( {
+				has: page.getByRole( 'heading', { name: 'Background' } ),
+			} )
+			.getByRole( 'button', { name: 'Color', exact: true } )
+			.click();
 		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
 
 		// Select the parent Buttons block so the appender is visible.
