@@ -378,12 +378,13 @@ export default function BackgroundImagePanel( {
 					hasValue={ () => hasBackgroundColorValue( value ) }
 					resetValue={ resetBackgroundColor }
 					isShownByDefault={ defaultControls.backgroundColor }
-					indicators={ [ backgroundColor ] }
+					indicators={ [ userBackgroundColor ?? backgroundColor ] }
 					tabs={ [
 						{
 							key: 'background',
 							label: __( 'Color' ),
-							inheritedValue: backgroundColor,
+							inheritedValue:
+								userBackgroundColor ?? backgroundColor,
 							setValue: setBackgroundColor,
 							userValue: userBackgroundColor,
 						},
@@ -429,12 +430,15 @@ export default function BackgroundImagePanel( {
 					hasValue={ () => hasLegacyColorGradientValue( value ) }
 					resetValue={ resetLegacyColorGradient }
 					isShownByDefault={ defaultControls.gradient }
-					indicators={ [ legacyColorGradient ] }
+					indicators={ [
+						userLegacyColorGradient ?? legacyColorGradient,
+					] }
 					tabs={ [
 						{
 							key: 'gradient',
 							label: __( 'Gradient' ),
-							inheritedValue: legacyColorGradient,
+							inheritedValue:
+								userLegacyColorGradient ?? legacyColorGradient,
 							setValue: setLegacyColorGradient,
 							userValue: userLegacyColorGradient,
 							isGradient: true,
