@@ -41,13 +41,6 @@
 			"type": "boolean",
 			"default": true
 		},
-		"showProgressBackground": {
-			"type": "boolean",
-			"default": true
-		},
-		"progressColor": {
-			"type": "string"
-		},
 		"caption": {
 			"type": "string"
 		}
