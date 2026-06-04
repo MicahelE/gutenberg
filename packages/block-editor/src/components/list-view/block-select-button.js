@@ -36,6 +36,7 @@ import { useBlockLock } from '../block-lock';
 import useListViewImages from './use-list-view-images';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { isIsolatedEditorKey } from '../../store/private-keys';
 
 const { Badge: WCBadge } = unlock( componentsPrivateApis );
 
@@ -66,7 +67,20 @@ function ListViewBlockSelectButton(
 	const { isLocked } = useBlockLock( clientId );
 	const hasPatternName = useSelect(
 		( select ) => {
-			const { getBlockAttributes } = unlock( select( blockEditorStore ) );
+			const {
+				getBlockAttributes,
+				getEditedContentOnlySection,
+				getSettings,
+			} = unlock( select( blockEditorStore ) );
+			// While the pattern is being edited — inline via "Edit pattern" or
+			// directly in an isolated editor (e.g. a template part) — fall back
+			// to the real block icon rather than the generic pattern symbol.
+			if (
+				getEditedContentOnlySection() === clientId ||
+				getSettings()[ isIsolatedEditorKey ]
+			) {
+				return false;
+			}
 			return !! getBlockAttributes( clientId )?.metadata?.patternName;
 		},
 		[ clientId ]

@@ -15,6 +15,8 @@ import { symbol } from '@wordpress/icons';
  * Internal dependencies
  */
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
+import { isIsolatedEditorKey } from '../../store/private-keys';
 
 /** @typedef {import('@wordpress/blocks').WPIcon} WPIcon */
 
@@ -76,7 +78,9 @@ export default function useBlockDisplayInformation( clientId ) {
 				getBlockName,
 				getBlockAttributes,
 				__experimentalGetParsedPattern,
-			} = select( blockEditorStore );
+				getEditedContentOnlySection,
+				getSettings,
+			} = unlock( select( blockEditorStore ) );
 			const { getBlockType, getActiveBlockVariation } =
 				select( blocksStore );
 			const blockName = getBlockName( clientId );
@@ -86,10 +90,18 @@ export default function useBlockDisplayInformation( clientId ) {
 			}
 			const attributes = getBlockAttributes( clientId );
 
-			// Check if this block is a pattern
+			// Check if this block is a pattern. When the pattern is being
+			// edited — either inline via "Edit pattern", or directly in an
+			// isolated editor (e.g. after "Edit original" on a template part) —
+			// surface the underlying block's icon, name and description instead
+			// of the generic pattern representation, so the user can tell what
+			// the root block actually is.
 			const patternName = attributes?.metadata?.patternName;
+			const isEditingPattern =
+				getEditedContentOnlySection() === clientId ||
+				!! getSettings()[ isIsolatedEditorKey ];
 
-			if ( patternName ) {
+			if ( patternName && ! isEditingPattern ) {
 				const pattern = __experimentalGetParsedPattern( patternName );
 				const positionLabel = getPositionTypeLabel( attributes );
 				return {

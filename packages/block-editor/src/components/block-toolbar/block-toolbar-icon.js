@@ -19,6 +19,7 @@ import useBlockDisplayTitle from '../block-title/use-block-display-title';
 import { store as blockEditorStore } from '../../store';
 import { hasPatternOverridesDefaultBinding } from '../../utils/block-bindings';
 import { unlock } from '../../lock-unlock';
+import { isIsolatedEditorKey } from '../../store/private-keys';
 
 function getBlockIconVariant( { select, clientIds } ) {
 	const {
@@ -86,14 +87,27 @@ function getBlockIconVariant( { select, clientIds } ) {
 }
 
 function getBlockIcon( { select, clientIds } ) {
-	const { getBlockName, getBlockAttributes } = unlock(
-		select( blockEditorStore )
-	);
+	const {
+		getBlockName,
+		getBlockAttributes,
+		getEditedContentOnlySection,
+		getSettings,
+	} = unlock( select( blockEditorStore ) );
 
 	const _isSingleBlock = clientIds.length === 1;
 	const firstClientId = clientIds[ 0 ];
 	const blockAttributes = getBlockAttributes( firstClientId );
-	if ( _isSingleBlock && blockAttributes?.metadata?.patternName ) {
+	// While the pattern is being edited — inline via "Edit pattern" or
+	// directly in an isolated editor (e.g. a template part) — show the real
+	// block icon rather than the generic pattern symbol.
+	const isEditingPattern =
+		getEditedContentOnlySection() === firstClientId ||
+		!! getSettings()[ isIsolatedEditorKey ];
+	if (
+		_isSingleBlock &&
+		blockAttributes?.metadata?.patternName &&
+		! isEditingPattern
+	) {
 		return symbol;
 	}
 
