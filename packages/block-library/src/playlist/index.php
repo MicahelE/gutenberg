@@ -133,6 +133,7 @@ function render_block_core_playlist( $attributes, $content, $block ) {
 				'tracks'             => $playlist_tracks,
 				'visualizationStyle' => $visualization_style,
 				'isShuffled'         => false,
+				'isRepeating'        => false,
 			)
 		)
 	);

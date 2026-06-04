@@ -38,6 +38,7 @@ import { createBlock } from '@wordpress/blocks';
 import { Caption } from '../utils/caption';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { WaveformPlayer } from '../utils/waveform-player';
+import { logPlayError } from '../utils/waveform-utils';
 import { getTrackAttributes } from './utils';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
@@ -60,6 +61,7 @@ const PlaylistEdit = ( {
 	} = attributes;
 
 	const [ isShuffled, setIsShuffled ] = useState( false );
+	const [ isRepeating, setIsRepeating ] = useState( false );
 
 	// Extract the visualization style from the block style variation class.
 	const visualizationStyle =
@@ -179,6 +181,8 @@ const PlaylistEdit = ( {
 	// Use a ref for shuffle state so callbacks always see the latest value.
 	const isShuffledRef = useRef( isShuffled );
 	isShuffledRef.current = isShuffled;
+	const isRepeatingRef = useRef( isRepeating );
+	isRepeatingRef.current = isRepeating;
 
 	// Pick a random track that isn't the current one.
 	const getRandomTrack = useCallback( () => {
@@ -192,7 +196,11 @@ const PlaylistEdit = ( {
 	}, [ tracks, currentTrack ] );
 
 	// Handle track end - advance to next track, respecting shuffle.
-	const onTrackEnded = useCallback( () => {
+	const onTrackEnded = useCallback( ( playerInstance ) => {
+		if ( isRepeatingRef.current ) {
+			playerInstance?.play()?.catch( logPlayError );
+			return;
+		}
 		if ( isShuffledRef.current ) {
 			const randomTrack = getRandomTrack();
 			if ( randomTrack?.uniqueId ) {
@@ -240,6 +248,10 @@ const PlaylistEdit = ( {
 
 	const onShuffleToggle = useCallback( () => {
 		setIsShuffled( ( prev ) => ! prev );
+	}, [] );
+
+	const onRepeatToggle = useCallback( () => {
+		setIsRepeating( ( prev ) => ! prev );
 	}, [] );
 
 	const onChangeOrder = useCallback(
@@ -460,7 +472,9 @@ const PlaylistEdit = ( {
 						onPrev={ onPrev }
 						onNext={ onNext }
 						onShuffleToggle={ onShuffleToggle }
+						onRepeatToggle={ onRepeatToggle }
 						isShuffled={ isShuffled }
+						isRepeating={ isRepeating }
 					/>
 				</Disabled>
 				{ showTracklist && (
