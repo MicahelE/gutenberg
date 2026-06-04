@@ -63,8 +63,8 @@ const PlaylistEdit = ( {
 	const [ isShuffled, setIsShuffled ] = useState( false );
 	const [ isRepeating, setIsRepeating ] = useState( false );
 
-	// Extract the visualization style from the block style variation class.
-	const visualizationStyle =
+	// Extract the waveform style from the block style variation class.
+	const waveformStyle =
 		attributes.className?.match( /is-style-(\w+)/ )?.[ 1 ] || 'bars';
 	const blockProps = useBlockProps();
 	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
@@ -467,7 +467,7 @@ const PlaylistEdit = ( {
 						title={ currentTrackData?.title }
 						artist={ currentTrackData?.artist }
 						image={ currentTrackData?.image }
-						visualizationStyle={ visualizationStyle }
+						waveformStyle={ waveformStyle }
 						onEnded={ onTrackEnded }
 						onPrev={ onPrev }
 						onNext={ onNext }
