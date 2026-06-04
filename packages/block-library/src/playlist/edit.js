@@ -7,7 +7,7 @@ import { v4 as uuid } from 'uuid';
 /**
  * WordPress dependencies
  */
-import { useCallback, useEffect, useState, useRef } from '@wordpress/element';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 import {
 	store as blockEditorStore,
 	MediaPlaceholder,
@@ -65,7 +65,7 @@ const PlaylistEdit = ( {
 
 	// Extract the waveform style from the block style variation class.
 	const waveformStyle =
-		attributes.className?.match( /is-style-(\w+)/ )?.[ 1 ] || 'bars';
+		attributes.className?.match( /is-style-([\w-]+)/ )?.[ 1 ] || 'bars';
 	const blockProps = useBlockProps();
 	const { replaceInnerBlocks, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
@@ -178,12 +178,6 @@ const PlaylistEdit = ( {
 		( track ) => track.uniqueId === currentTrack
 	);
 
-	// Use a ref for shuffle state so callbacks always see the latest value.
-	const isShuffledRef = useRef( isShuffled );
-	isShuffledRef.current = isShuffled;
-	const isRepeatingRef = useRef( isRepeating );
-	isRepeatingRef.current = isRepeating;
-
 	// Pick a random track that isn't the current one.
 	const getRandomTrack = useCallback( () => {
 		const otherTracks = tracks.filter(
@@ -196,26 +190,36 @@ const PlaylistEdit = ( {
 	}, [ tracks, currentTrack ] );
 
 	// Handle track end - advance to next track, respecting shuffle.
-	const onTrackEnded = useCallback( ( playerInstance ) => {
-		if ( isRepeatingRef.current ) {
-			playerInstance?.play()?.catch( logPlayError );
-			return;
-		}
-		if ( isShuffledRef.current ) {
-			const randomTrack = getRandomTrack();
-			if ( randomTrack?.uniqueId ) {
-				setAttributes( { currentTrack: randomTrack.uniqueId } );
+	const onTrackEnded = useCallback(
+		( playerInstance ) => {
+			if ( isRepeating ) {
+				playerInstance?.play()?.catch( logPlayError );
+				return;
 			}
-			return;
-		}
-		const currentIndex = tracks.findIndex(
-			( track ) => track.uniqueId === currentTrack
-		);
-		const nextTrack = tracks[ currentIndex + 1 ] || tracks[ 0 ];
-		if ( nextTrack?.uniqueId ) {
-			setAttributes( { currentTrack: nextTrack.uniqueId } );
-		}
-	}, [ currentTrack, tracks, setAttributes, getRandomTrack ] );
+			if ( isShuffled ) {
+				const randomTrack = getRandomTrack();
+				if ( randomTrack?.uniqueId ) {
+					setAttributes( { currentTrack: randomTrack.uniqueId } );
+				}
+				return;
+			}
+			const currentIndex = tracks.findIndex(
+				( track ) => track.uniqueId === currentTrack
+			);
+			const nextTrack = tracks[ currentIndex + 1 ] || tracks[ 0 ];
+			if ( nextTrack?.uniqueId ) {
+				setAttributes( { currentTrack: nextTrack.uniqueId } );
+			}
+		},
+		[
+			currentTrack,
+			tracks,
+			setAttributes,
+			getRandomTrack,
+			isRepeating,
+			isShuffled,
+		]
+	);
 
 	const onPrev = useCallback( () => {
 		const currentIndex = tracks.findIndex(
@@ -229,7 +233,7 @@ const PlaylistEdit = ( {
 	}, [ currentTrack, tracks, setAttributes ] );
 
 	const onNext = useCallback( () => {
-		if ( isShuffledRef.current ) {
+		if ( isShuffled ) {
 			const randomTrack = getRandomTrack();
 			if ( randomTrack?.uniqueId ) {
 				setAttributes( { currentTrack: randomTrack.uniqueId } );
@@ -239,12 +243,11 @@ const PlaylistEdit = ( {
 		const currentIndex = tracks.findIndex(
 			( track ) => track.uniqueId === currentTrack
 		);
-		const nextTrack =
-			tracks[ currentIndex + 1 ] || tracks[ 0 ];
+		const nextTrack = tracks[ currentIndex + 1 ] || tracks[ 0 ];
 		if ( nextTrack?.uniqueId ) {
 			setAttributes( { currentTrack: nextTrack.uniqueId } );
 		}
-	}, [ currentTrack, tracks, setAttributes, getRandomTrack ] );
+	}, [ currentTrack, tracks, setAttributes, getRandomTrack, isShuffled ] );
 
 	const onShuffleToggle = useCallback( () => {
 		setIsShuffled( ( prev ) => ! prev );
