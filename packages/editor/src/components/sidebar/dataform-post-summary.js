@@ -34,6 +34,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		kind: 'postType',
 		name: postType,
 	} );
+	const form = formConfig ?? EMPTY_FORM;
 	const record = useSelect(
 		( select ) => {
 			if ( ! postType || ! postId ) {
@@ -72,43 +73,44 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 
 	const { editEntityRecord } = useDispatch( coreDataStore );
 
-	const postFields = usePostFields( { postType } );
-	const form = formConfig ?? EMPTY_FORM;
-	const fields = useMemo( () => {
-		return postFields
-			?.map( ( field ) => {
-				if ( field.id === 'status' ) {
-					return {
-						...field,
-						elements: field.elements.filter(
-							( element ) => element.value !== 'trash'
-						),
-					};
-				}
-				if ( field.id === 'template' ) {
-					// `usePostTemplatePanelMode` is reused in the Post Template panel to match
-					// the existing behavior. If the panel rendered nothing we should exclude the
-					// template field from the form.
-					if ( ! templatePanelMode ) {
-						return null;
-					}
-					// In classic themes without available templates we need to make the field read-only.
-					if (
-						templatePanelMode === 'classic' &&
-						Object.keys( availableTemplates ?? {} ).length === 0
-					) {
+	const _fields = usePostFields( { postType } );
+	const fields = useMemo(
+		() =>
+			_fields
+				?.map( ( field ) => {
+					if ( field.id === 'status' ) {
 						return {
 							...field,
-							readOnly: true,
-							render: () => __( 'Default template' ),
+							elements: field.elements.filter(
+								( element ) => element.value !== 'trash'
+							),
 						};
 					}
+					if ( field.id === 'template' ) {
+						// `usePostTemplatePanelMode` is reused in the Post Template panel to match
+						// the existing behavior. If the panel rendered nothing we should exclude the
+						// template field from the form.
+						if ( ! templatePanelMode ) {
+							return null;
+						}
+						// In classic themes without available templates we need to make the field read-only.
+						if (
+							templatePanelMode === 'classic' &&
+							Object.keys( availableTemplates ?? {} ).length === 0
+						) {
+							return {
+								...field,
+								readOnly: true,
+								render: () => __( 'Default template' ),
+							};
+						}
+						return field;
+					}
 					return field;
-				}
-				return field;
-			} )
-			.filter( Boolean );
-	}, [ postFields, templatePanelMode, availableTemplates ] );
+				} )
+				.filter( Boolean ),
+		[ _fields, templatePanelMode, availableTemplates ]
+	);
 
 	const onChange = ( edits ) => {
 		if (
