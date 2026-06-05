@@ -73,35 +73,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 	const { editEntityRecord } = useDispatch( coreDataStore );
 
 	const postFields = usePostFields( { postType } );
-	const isCustomRecord =
-		record?.source === 'custom' &&
-		! record?.has_theme_file &&
-		record?.is_custom;
-	const form = useMemo( () => {
-		const baseForm = formConfig ?? EMPTY_FORM;
-		// TODO: We need to get design input for whether to show the label
-		// in all cases or not.
-		if ( postType !== 'wp_template' || isCustomRecord ) {
-			return baseForm;
-		}
-		return {
-			...baseForm,
-			fields: baseForm.fields?.map( ( field ) => {
-				if ( field.id === 'description' ) {
-					return {
-						...field,
-						layout: {
-							// TODO: this is temp hack for preserving the field's color.
-							// `panel` layout makes readonly fields gray.
-							type: 'regular',
-							labelPosition: 'none',
-						},
-					};
-				}
-				return field;
-			} ),
-		};
-	}, [ formConfig, postType, isCustomRecord ] );
+	const form = formConfig ?? EMPTY_FORM;
 	const fields = useMemo( () => {
 		return postFields
 			?.map( ( field ) => {
@@ -133,22 +105,10 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 					}
 					return field;
 				}
-				if ( field.id === 'description' ) {
-					// TODO: handle only for templates now..
-					if ( postType === 'wp_template' && ! isCustomRecord ) {
-						return { ...field, readOnly: true };
-					}
-				}
 				return field;
 			} )
 			.filter( Boolean );
-	}, [
-		postFields,
-		isCustomRecord,
-		postType,
-		templatePanelMode,
-		availableTemplates,
-	] );
+	}, [ postFields, templatePanelMode, availableTemplates ] );
 
 	const onChange = ( edits ) => {
 		if (
