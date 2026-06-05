@@ -79,15 +79,6 @@
 		&[href] {
 			/* stylelint-disable-next-line declaration-property-value-disallowed-list -- Links should always use pointer. */
 			cursor: pointer;
-
-			/* Bridge button foreground colors into the unlayered `.a` global CSS
-			   defense used by `LinkButton`. Without this, `color: inherit` wins
-			   and link text appears black instead of matching `Button`. */
-			--_gcd-a-color: var(--wp-ui-button-foreground-color);
-
-			&:visited {
-				--_gcd-a-color: var(--wp-ui-button-foreground-color);
-			}
 		}
 
 		/* Make sure that links rendered as children of `Button` use button styles */
@@ -105,7 +96,6 @@
 			background-color: var(--wp-ui-button-background-color-active);
 			color: var(--wp-ui-button-foreground-color-active);
 			border-color: var(--wp-ui-button-border-color-active);
-			--_gcd-a-color: var(--wp-ui-button-foreground-color-active);
 		}
 
 		&[data-disabled]:not(.is-loading) {
@@ -113,7 +103,6 @@
 			background-color: var(--wp-ui-button-background-color-disabled);
 			color: var(--wp-ui-button-foreground-color-disabled);
 			border-color: var(--wp-ui-button-border-color-disabled);
-			--_gcd-a-color: var(--wp-ui-button-foreground-color-disabled);
 
 			@media ( forced-colors: active ) {
 				border-color: GrayText;
