@@ -3,14 +3,14 @@
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
-const WARNING_LABEL = 'This color combination may be hard for people to read.';
+const WARNING_TEXT = 'This color combination may be hard for people to read';
 
 test.describe( 'Contrast Checker', () => {
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
 
-	test( 'should show warning inside color popover for insufficient contrast', async ( {
+	test( 'should show warning in both the Typography and Background panels for insufficient contrast', async ( {
 		editor,
 		page,
 	} ) => {
@@ -45,9 +45,14 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
-		// The warning indicator lives inside the open color popover.
-		const lowContrastWarning = page.locator(
-			'.block-editor-color-contrast-warning'
+		// The full contrast warning notice is rendered beneath the text color
+		// control in the Typography panel and under all controls in the
+		// Background panel, visible without opening the popovers.
+		const typographyWarning = typographyPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+		const backgroundWarning = backgroundPanel.locator(
+			'.block-editor-contrast-checker'
 		);
 
 		// Set text color to black.
@@ -60,23 +65,15 @@ test.describe( 'Contrast Checker', () => {
 		// Open background color popover and set to black.
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
-
-		// Warning overlay should appear inside the open background color popover.
-		await expect( lowContrastWarning ).toBeVisible();
-		await expect( lowContrastWarning ).toHaveAttribute(
-			'aria-label',
-			WARNING_LABEL
-		);
-
 		// Close the background color popover.
 		await backgroundButton.click();
-		// Warning should not be visible when the popover is closed.
-		await expect( lowContrastWarning ).toBeHidden();
 
-		// Reopen the text color popover — warning should also appear there.
-		await textButton.click();
-		await expect( lowContrastWarning ).toBeVisible();
-		await textButton.click();
+		// The warning notice should appear in both panels even with the
+		// popovers closed.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
+		await expect( typographyWarning ).toContainText( WARNING_TEXT );
+		await expect( backgroundWarning ).toContainText( WARNING_TEXT );
 	} );
 
 	test( 'should not show warning for sufficient contrast', async ( {
@@ -84,10 +81,6 @@ test.describe( 'Contrast Checker', () => {
 		page,
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
-
-		const lowContrastWarning = page.locator(
-			'.block-editor-color-contrast-warning'
-		);
 
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -118,6 +111,13 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
+		const typographyWarning = typographyPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+		const backgroundWarning = backgroundPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+
 		await expect( textButton ).toBeVisible();
 		await textButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
@@ -126,13 +126,11 @@ test.describe( 'Contrast Checker', () => {
 		await textButton.click();
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'White' } ).click();
-
-		// Warning should not appear — contrast is sufficient.
-		await expect( lowContrastWarning ).toBeHidden();
-
-		// Close the background color popover.
 		await backgroundButton.click();
-		await expect( lowContrastWarning ).toBeHidden();
+
+		// Warning should not appear in either panel — contrast is sufficient.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 	} );
 
 	test( 'should hide warning when contrast is fixed', async ( {
@@ -140,10 +138,6 @@ test.describe( 'Contrast Checker', () => {
 		page,
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
-
-		const lowContrastWarning = page.locator(
-			'.block-editor-color-contrast-warning'
-		);
 
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -174,6 +168,13 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
+		const typographyWarning = typographyPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+		const backgroundWarning = backgroundPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+
 		// Set poor contrast: black text on black background.
 		await expect( textButton ).toBeVisible();
 		await textButton.click();
@@ -183,14 +184,16 @@ test.describe( 'Contrast Checker', () => {
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
 
-		// Verify warning overlay appears in the open background popover.
-		await expect( lowContrastWarning ).toBeVisible();
+		// Verify the warning appears in both panels.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
 
 		// Fix contrast: change background to white while popover is still open.
 		await page.getByRole( 'option', { name: 'White' } ).click();
 
-		// Verify warning disappears once contrast is sufficient.
-		await expect( lowContrastWarning ).toBeHidden();
+		// Verify the warning disappears once contrast is sufficient.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 
 		await backgroundButton.click();
 	} );
@@ -200,10 +203,6 @@ test.describe( 'Contrast Checker', () => {
 		page,
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
-
-		const lowContrastWarning = page.locator(
-			'.block-editor-color-contrast-warning'
-		);
 
 		// Insert a button block.
 		await editor.insertBlock( { name: 'core/buttons' } );
@@ -223,6 +222,13 @@ test.describe( 'Contrast Checker', () => {
 			.filter( {
 				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} );
+
+		const typographyWarning = typographyPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+		const backgroundWarning = backgroundPanel.locator(
+			'.block-editor-contrast-checker'
+		);
 
 		const textButton = typographyPanel.getByRole( 'button', {
 			name: 'Color',
@@ -240,15 +246,12 @@ test.describe( 'Contrast Checker', () => {
 		} );
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
-
-		// Verify warning overlay appears in the open background popover.
-		await expect( lowContrastWarning ).toBeVisible();
-		await expect( lowContrastWarning ).toHaveAttribute(
-			'aria-label',
-			WARNING_LABEL
-		);
-
 		await backgroundButton.click();
+
+		// Verify the warning appears in both panels.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
+		await expect( backgroundWarning ).toContainText( WARNING_TEXT );
 	} );
 
 	test( 'should not show warning for sufficient contrast on buttons', async ( {
@@ -256,10 +259,6 @@ test.describe( 'Contrast Checker', () => {
 		page,
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
-
-		const lowContrastWarning = page.locator(
-			'.block-editor-color-contrast-warning'
-		);
 
 		// Insert a button block.
 		await editor.insertBlock( { name: 'core/buttons' } );
@@ -280,6 +279,13 @@ test.describe( 'Contrast Checker', () => {
 				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} );
 
+		const typographyWarning = typographyPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+		const backgroundWarning = backgroundPanel.locator(
+			'.block-editor-contrast-checker'
+		);
+
 		const textButton = typographyPanel.getByRole( 'button', {
 			name: 'Color',
 			exact: true,
@@ -296,10 +302,10 @@ test.describe( 'Contrast Checker', () => {
 		} );
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'White' } ).click();
-
-		// Verify no warning appears.
-		await expect( lowContrastWarning ).toBeHidden();
-
 		await backgroundButton.click();
+
+		// Verify no warning appears in either panel.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 	} );
 } );

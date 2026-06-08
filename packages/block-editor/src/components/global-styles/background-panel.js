@@ -165,6 +165,7 @@ export default function BackgroundImagePanel( {
 	defaultValues = {},
 	headerLabel = __( 'Background' ),
 	colorContrastChecker,
+	contrastCheckerNotice,
 } ) {
 	const colors = useColorsPerOrigin( settings );
 	const gradients = useGradientsPerOrigin( settings );
@@ -451,6 +452,7 @@ export default function BackgroundImagePanel( {
 					panelId={ panelId }
 				/>
 			) }
+			{ contrastCheckerNotice }
 		</Wrapper>
 	);
 }

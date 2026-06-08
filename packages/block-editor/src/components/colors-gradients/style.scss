@@ -63,23 +63,19 @@ $swatch-gap: 12px;
 	}
 }
 
-// Warning overlay shown inside the custom-color swatch area of the color
-// picker popover when the selected color combination has insufficient contrast.
-// Portalled into `.components-color-palette__custom-color-wrapper` (which
-// already has `position: relative`) so it covers only that element without
-// affecting the rest of the popover's layout.
+// Small "unread" style dot indicating the selected color combination has
+// insufficient contrast. Overlaid on the custom-color swatch inside the
+// color picker popover.
 .block-editor-color-contrast-warning {
 	position: absolute;
 	top: $grid-unit-10;
 	inset-inline-end: $grid-unit-10;
 	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: $grid-unit-30;
-	height: $grid-unit-30;
-	background-color: $alert-yellow;
+	width: $grid-unit-15;
+	height: $grid-unit-15;
+	background-color: var(--wp-admin-theme-color, #007cba);
 	border-radius: 50%;
+	box-shadow: 0 0 0 #{$border-width} $white;
 	cursor: default;
 	border: none;
 	padding: 0;
@@ -87,12 +83,7 @@ $swatch-gap: 12px;
 	// Visible focus ring for keyboard users.
 	&:focus-visible {
 		outline: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color, #007cba);
-		outline-offset: -#{$border-width};
-	}
-
-	// Ensure the icon inherits the text colour of the bar.
-	svg {
-		fill: currentColor;
+		outline-offset: $border-width;
 	}
 }
 

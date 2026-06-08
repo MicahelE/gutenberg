@@ -8,7 +8,7 @@ import clsx from 'clsx';
  */
 import { getBlockSupport } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
-import { useCallback } from '@wordpress/element';
+import { useCallback, Platform } from '@wordpress/element';
 
 /**
  * Internal dependencies
@@ -16,7 +16,9 @@ import { useCallback } from '@wordpress/element';
 import InspectorControls from '../components/inspector-controls';
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
-import { ColorPopoverContrastChecker } from './contrast-checker';
+import BlockColorContrastChecker, {
+	ColorPopoverContrastChecker,
+} from './contrast-checker';
 import {
 	default as StylesBackgroundPanel,
 	useHasBackgroundPanel,
@@ -375,6 +377,18 @@ export function BackgroundImagePanel( {
 			colorDefaultControls?.background,
 	};
 
+	// Contrast checking is enabled by default. It is disabled when editing a
+	// block style state, while a gradient is set (gradients can't be reliably
+	// evaluated), or when a block opts out via
+	// `color.enableContrastChecker: false`.
+	const enableContrastChecking =
+		Platform.OS === 'web' &&
+		! isStateSelected &&
+		! styleValue?.color?.gradient &&
+		! styleValue?.background?.gradient &&
+		( settings?.color?.text || settings?.color?.link ) &&
+		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
+
 	return (
 		<StylesBackgroundPanel
 			inheritedValue={ inheritedValue }
@@ -394,6 +408,14 @@ export function BackgroundImagePanel( {
 					clientId={ clientId }
 					name={ name }
 				/>
+			}
+			contrastCheckerNotice={
+				enableContrastChecking && (
+					<BlockColorContrastChecker
+						clientId={ clientId }
+						name={ name }
+					/>
+				)
 			}
 		/>
 	);

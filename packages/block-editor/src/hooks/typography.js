@@ -2,7 +2,7 @@
  * WordPress dependencies
  */
 import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
-import { useMemo, useCallback } from '@wordpress/element';
+import { useMemo, useCallback, Platform } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 
 /**
@@ -27,7 +27,9 @@ import {
 	setStyleForState,
 	useBlockStyleState,
 } from './block-style-state';
-import { ColorPopoverContrastChecker } from './contrast-checker';
+import BlockColorContrastChecker, {
+	ColorPopoverContrastChecker,
+} from './contrast-checker';
 
 function omit( object, keys ) {
 	return Object.fromEntries(
@@ -219,6 +221,16 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 		textColor: colorDefaultControls?.text,
 	};
 
+	// Contrast checking is enabled by default. It is disabled when editing a
+	// block style state, for gradients (which can't be reliably evaluated), or
+	// when a block opts out via `color.enableContrastChecker: false`.
+	const enableContrastChecking =
+		Platform.OS === 'web' &&
+		! isStateSelected &&
+		! value?.color?.gradient &&
+		( settings?.color?.text || settings?.color?.link ) &&
+		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
+
 	return (
 		<StylesTypographyPanel
 			as={ TypographyInspectorControl }
@@ -232,6 +244,14 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 					clientId={ clientId }
 					name={ name }
 				/>
+			}
+			contrastCheckerNotice={
+				enableContrastChecking && (
+					<BlockColorContrastChecker
+						clientId={ clientId }
+						name={ name }
+					/>
+				)
 			}
 		/>
 	);

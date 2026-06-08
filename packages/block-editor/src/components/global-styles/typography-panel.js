@@ -199,6 +199,7 @@ export default function TypographyPanel( {
 	defaultControls = DEFAULT_CONTROLS,
 	isGlobalStyles = false,
 	colorContrastChecker,
+	contrastCheckerNotice,
 } ) {
 	const decodeValue = ( rawValue ) =>
 		getValueFromVariable( { settings }, '', rawValue );
@@ -581,6 +582,7 @@ export default function TypographyPanel( {
 					panelId={ panelId }
 				/>
 			) }
+			{ hasTextColorEnabled && contrastCheckerNotice }
 			{ hasFontFamilyEnabled && (
 				<ToolsPanelItem
 					label={ __( 'Font' ) }

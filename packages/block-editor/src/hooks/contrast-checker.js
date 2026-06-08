@@ -13,8 +13,7 @@ import { store as blocksStore } from '@wordpress/blocks';
 import { getBlockSelector } from '@wordpress/global-styles-engine';
 import { speak } from '@wordpress/a11y';
 import { __ } from '@wordpress/i18n';
-import { Tooltip as WCTooltip, Icon as WCIcon } from '@wordpress/components';
-import { caution } from '@wordpress/icons';
+import { Tooltip as WCTooltip } from '@wordpress/components';
 
 /**
  * Internal dependencies
@@ -178,10 +177,9 @@ function hasPoorContrast( foreground, background ) {
 }
 
 /**
- * Renders a compact warning overlay at the top of a color picker popover when
- * the block's current text/background color combination has insufficient
- * contrast. Hovering or focusing the indicator reveals the full message via a
- * Tooltip.
+ * Renders a small "unread" style dot indicator on a color control when the
+ * block's current text/background color combination has insufficient contrast.
+ * Hovering or focusing the indicator reveals the full message via a Tooltip.
  *
  * Intended to be passed as the `contrastChecker` prop of
  * `ColorGradientDropdownItem`.
@@ -258,11 +256,10 @@ export function ColorPopoverContrastChecker( { clientId, name } ) {
 			{ /* tabIndex makes this focusable so keyboard users can trigger the tooltip. */ }
 			<div
 				tabIndex={ 0 }
+				role="img"
 				aria-label={ message }
 				className="block-editor-color-contrast-warning"
-			>
-				<WCIcon icon={ caution } size={ 16 } />
-			</div>
+			/>
 		</WCTooltip>
 	);
 }
