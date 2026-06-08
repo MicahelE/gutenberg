@@ -41,7 +41,7 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await settings
 			.locator( '.components-tools-panel' )
 			.filter( {
-				has: page.getByRole( 'heading', { name: 'Background image' } ),
+				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
@@ -103,9 +103,9 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await settings
 			.locator( '.components-tools-panel' )
 			.filter( {
-				has: page.getByRole( 'heading', { name: 'Background image' } ),
+				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} )
-			.getByRole( 'button', { name: 'Background image options' } )
+			.getByRole( 'button', { name: 'Background options' } )
 			.click();
 		await page.getByRole( 'menuitem', { name: 'Reset all' } ).click();
 
