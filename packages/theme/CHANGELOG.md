@@ -10,7 +10,7 @@
 
 ### New Features
 
--   Add `ThemeProvider` and `useThemeProviderStyles` as public package exports ([#78958](https://github.com/WordPress/gutenberg/pull/78958)).
+-   Add `ThemeProvider` as a public package export ([#78958](https://github.com/WordPress/gutenberg/pull/78958)).
 -   Add `--wpds-dimension-size-*` design tokens for element sizing ([#76545](https://github.com/WordPress/gutenberg/pull/76545)).
 
 ### Code Quality
