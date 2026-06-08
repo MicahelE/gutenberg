@@ -66,6 +66,60 @@ test.describe( 'Relocated color controls with block style states', () => {
 		expect( block.attributes.backgroundColor ).toBeUndefined();
 	} );
 
+	test( 'stores relocated element colors under the selected viewport state', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/group' } );
+		await editor.openDocumentSettingsSidebar();
+
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+
+		// Switch the block's editing context to the Mobile viewport state.
+		await settings
+			.getByRole( 'button', { name: 'State: Default', exact: true } )
+			.click();
+		await page
+			.getByRole( 'menuitem', { name: 'Mobile', exact: true } )
+			.click();
+
+		const elementsPanel = settings
+			.locator( '.components-tools-panel' )
+			.filter( {
+				has: page.getByRole( 'heading', { name: 'Elements' } ),
+			} );
+
+		// The Link element control is hidden by default; enable it via the
+		// Elements panel options menu.
+		await elementsPanel
+			.getByRole( 'button', { name: 'Elements options' } )
+			.click();
+		await page
+			.getByRole( 'menuitemcheckbox', { name: 'Show Link' } )
+			.click();
+		await elementsPanel
+			.getByRole( 'button', { name: 'Elements options' } )
+			.click();
+
+		// Set the link color while the Mobile state is selected.
+		await elementsPanel
+			.getByRole( 'button', { name: 'Link', exact: true } )
+			.click();
+		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
+
+		const [ block ] = await editor.getBlocks();
+
+		// The element color is stored under the selected state slice...
+		expect(
+			block.attributes.style?.mobile?.elements?.link?.color?.text
+		).toBe( 'var:preset|color|vivid-red' );
+
+		// ...and the default state's elements are untouched.
+		expect( block.attributes.style?.elements ).toBeUndefined();
+	} );
+
 	test( 'reset all in a viewport state clears only that viewport state colors', async ( {
 		editor,
 		page,

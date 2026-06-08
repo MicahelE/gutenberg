@@ -16,6 +16,12 @@ import {
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
 import { COLOR_SUPPORT_KEY } from './color';
+import {
+	getStyleForState,
+	isDefaultBlockStyleState,
+	setStyleForState,
+	useBlockStyleState,
+} from './block-style-state';
 
 function ElementsInspectorControl( { children, resetAllFilter } ) {
 	const attributesResetAllFilter = useCallback(
@@ -48,6 +54,7 @@ export function ElementsEdit( {
 	label,
 	defaultControls,
 } ) {
+	const selectedState = useBlockStyleState();
 	const isEnabled = useHasColorPanel( settings );
 
 	const style = useSelect(
@@ -62,11 +69,24 @@ export function ElementsEdit( {
 		[ clientId, isEnabled ]
 	);
 
-	const value = useMemo( () => style, [ style ] );
+	const isStateSelected = ! isDefaultBlockStyleState( selectedState );
 
-	const onChange = ( newStyle ) => {
-		setAttributes( { style: cleanEmptyObject( newStyle ) } );
-	};
+	const value = useMemo( () => {
+		if ( isStateSelected ) {
+			return getStyleForState( style, selectedState );
+		}
+		return style;
+	}, [ isStateSelected, selectedState, style ] );
+
+	const onChange = isStateSelected
+		? ( newStyle ) => {
+				setAttributes( {
+					style: setStyleForState( style, selectedState, newStyle ),
+				} );
+		  }
+		: ( newStyle ) => {
+				setAttributes( { style: cleanEmptyObject( newStyle ) } );
+		  };
 
 	if ( ! isEnabled ) {
 		return null;
