@@ -91,6 +91,10 @@ const StylesTab = ( {
 			{ ! isSectionBlock && (
 				<>
 					<InspectorControls.Slot
+						group="typography"
+						label={ __( 'Typography' ) }
+					/>
+					<InspectorControls.Slot
 						group="color"
 						label={ __( 'Color' ) }
 						className="color-block-support-panel__inner-wrapper"
@@ -101,10 +105,6 @@ const StylesTab = ( {
 						className="background-block-support-panel__inner-wrapper"
 					/>
 					<InspectorControls.Slot group="filter" />
-					<InspectorControls.Slot
-						group="typography"
-						label={ __( 'Typography' ) }
-					/>
 					<InspectorControls.Slot
 						group="layout"
 						label={ __( 'Layout' ) }
