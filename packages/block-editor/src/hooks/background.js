@@ -21,14 +21,20 @@ import {
 	useHasBackgroundPanel,
 	hasBackgroundImageValue,
 	hasBackgroundGradientValue,
+	mergeInheritedBackgroundStyle,
 } from '../components/global-styles/background-panel';
-import { globalStylesDataKey } from '../store/private-keys';
 import {
 	getStyleForState,
 	isDefaultBlockStyleState,
 	setStyleForState,
 	useBlockStyleState,
 } from './block-style-state';
+import {
+	InheritedValueProvider,
+	useInheritedValue,
+	useInheritedStyleValue,
+	useOwnVariation,
+} from '../components/global-styles/inherited-value-context';
 
 export const BACKGROUND_SUPPORT_KEY = 'background';
 
@@ -91,15 +97,28 @@ export function setBackgroundStyleDefaults( backgroundStyle ) {
 	return backgroundStylesWithDefaults;
 }
 
-function useBlockProps( { name, style } ) {
+export function getEffectiveBackgroundStyle( style, inheritedStyle ) {
+	return mergeInheritedBackgroundStyle( style, inheritedStyle );
+}
+
+function useBlockProps( { name, className, style } ) {
+	const ownVariation = useOwnVariation( name, className );
+	const { value: inheritedValue } = useInheritedStyleValue( {
+		blockName: name,
+		ownVariation,
+	} );
+	const effectiveStyle = getEffectiveBackgroundStyle( style, inheritedValue );
+
 	if (
 		! hasBackgroundSupport( name ) ||
-		! style?.background?.backgroundImage
+		! effectiveStyle?.background?.backgroundImage
 	) {
 		return;
 	}
 
-	const backgroundStyles = setBackgroundStyleDefaults( style?.background );
+	const backgroundStyles = setBackgroundStyleDefaults(
+		effectiveStyle?.background
+	);
 
 	if ( ! backgroundStyles ) {
 		return;
@@ -171,28 +190,19 @@ export function BackgroundImagePanel( {
 	settings,
 } ) {
 	const selectedState = useBlockStyleState();
-	const { style, className, inheritedValue } = useSelect(
+	const { style, className } = useSelect(
 		( select ) => {
-			const { getBlockAttributes, getSettings } =
-				select( blockEditorStore );
-			const _settings = getSettings();
+			const { getBlockAttributes } = select( blockEditorStore );
 			const blockAttributes = getBlockAttributes( clientId );
 			return {
 				style: blockAttributes?.style,
 				className: blockAttributes?.className,
-				/*
-				 * To ensure we pass down the right inherited values:
-				 * @TODO 1. Pass inherited value down to all block style controls,
-				 *   See: packages/block-editor/src/hooks/style.js
-				 * @TODO 2. Add support for block style variations,
-				 *   See implementation: packages/block-editor/src/hooks/block-style-variation.js
-				 */
-				inheritedValue:
-					_settings[ globalStylesDataKey ]?.blocks?.[ name ],
 			};
 		},
-		[ clientId, name ]
+		[ clientId ]
 	);
+
+	const ownVariation = useOwnVariation( name, className );
 
 	const backgroundGradientSupported = hasBackgroundSupport(
 		name,
@@ -302,25 +312,50 @@ export function BackgroundImagePanel( {
 	] );
 
 	return (
+		<InheritedValueProvider
+			blockName={ name }
+			ownVariation={ ownVariation }
+			selectedState={ selectedState }
+		>
+			<BackgroundPanelWithInheritedValue
+				as={ as }
+				panelId={ clientId }
+				defaultValues={ BACKGROUND_BLOCK_DEFAULT_VALUES }
+				settings={ updatedSettings }
+				onChange={ onChange }
+				defaultControls={ defaultControls }
+				value={
+					isStateSelected
+						? getStyleForState( style, selectedState )
+						: styleValue
+				}
+			/>
+		</InheritedValueProvider>
+	);
+}
+
+/**
+ * Internal bridge: consumes `InheritedValueContext` and threads the
+ * merged placeholder payload into the shared global-styles background
+ * panel. Kept as a sibling component so the hook call sits strictly
+ * below the Provider, as required by React's context rules.
+ *
+ * @param {Object} props Passthrough props for `StylesBackgroundPanel`.
+ */
+function BackgroundPanelWithInheritedValue( props ) {
+	const { value: inheritedValue, sources: inheritedSources } =
+		useInheritedValue();
+	return (
 		<StylesBackgroundPanel
+			{ ...props }
 			inheritedValue={ inheritedValue }
-			as={ as }
-			panelId={ clientId }
-			defaultValues={ BACKGROUND_BLOCK_DEFAULT_VALUES }
-			settings={ updatedSettings }
-			onChange={ onChange }
-			defaultControls={ defaultControls }
-			value={
-				isStateSelected
-					? getStyleForState( style, selectedState )
-					: styleValue
-			}
+			inheritedSources={ inheritedSources }
 		/>
 	);
 }
 
 export default {
 	useBlockProps,
-	attributeKeys: [ 'style' ],
+	attributeKeys: [ 'className', 'style' ],
 	hasSupport: hasBackgroundSupport,
 };

@@ -13,6 +13,11 @@ import {
 	default as StylesTypographyPanel,
 	useHasTypographyPanel,
 } from '../components/global-styles/typography-panel';
+import {
+	InheritedValueProvider,
+	useInheritedValue,
+	useOwnVariation,
+} from '../components/global-styles/inherited-value-context';
 
 import { LINE_HEIGHT_SUPPORT_KEY } from './line-height';
 import { FONT_FAMILY_SUPPORT_KEY } from './font-family';
@@ -126,7 +131,7 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 	const selectedState = useBlockStyleState();
 	const isEnabled = useHasTypographyPanel( settings );
 
-	const { style, fontFamily, fontSize, fitText } = useSelect(
+	const { style, fontFamily, fontSize, fitText, className } = useSelect(
 		( select ) => {
 			// Early return to avoid subscription when disabled.
 			if ( ! isEnabled ) {
@@ -137,18 +142,22 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 				fontFamily: _fontFamily,
 				fontSize: _fontSize,
 				fitText: _fitText,
+				className: _className,
 			} = select( blockEditorStore ).getBlockAttributes( clientId ) || {};
 			return {
 				style: _style,
 				fontFamily: _fontFamily,
 				fontSize: _fontSize,
 				fitText: _fitText,
+				className: _className,
 			};
 		},
 		[ clientId, isEnabled ]
 	);
 
 	const isStateSelected = ! isDefaultBlockStyleState( selectedState );
+
+	const ownVariation = useOwnVariation( name, className );
 
 	const value = useMemo( () => {
 		if ( isStateSelected ) {
@@ -187,13 +196,39 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 	] );
 
 	return (
+		<InheritedValueProvider
+			blockName={ name }
+			ownVariation={ ownVariation }
+			selectedState={ selectedState }
+		>
+			<TypographyPanelWithInheritedValue
+				as={ TypographyInspectorControl }
+				panelId={ clientId }
+				settings={ settings }
+				value={ value }
+				onChange={ onChange }
+				defaultControls={ defaultControls }
+			/>
+		</InheritedValueProvider>
+	);
+}
+
+/**
+ * Internal bridge: consumes `InheritedValueContext` and threads the
+ * merged placeholder payload into the shared global-styles panel. Kept
+ * as a sibling component so the hook call sits strictly below the
+ * Provider, as required by React's context rules.
+ *
+ * @param {Object} props Passthrough props for `StylesTypographyPanel`.
+ */
+function TypographyPanelWithInheritedValue( props ) {
+	const { value: inheritedValue, sources: inheritedSources } =
+		useInheritedValue();
+	return (
 		<StylesTypographyPanel
-			as={ TypographyInspectorControl }
-			panelId={ clientId }
-			settings={ settings }
-			value={ value }
-			onChange={ onChange }
-			defaultControls={ defaultControls }
+			{ ...props }
+			inheritedValue={ inheritedValue }
+			inheritedSources={ inheritedSources }
 		/>
 	);
 }
