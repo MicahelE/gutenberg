@@ -1,26 +1,16 @@
 /**
- * External dependencies
- */
-import a11yPlugin from 'colord/plugins/a11y';
-import { colord, extend } from 'colord';
-
-/**
  * WordPress dependencies
  */
 import { useLayoutEffect, useReducer } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blocksStore } from '@wordpress/blocks';
 import { getBlockSelector } from '@wordpress/global-styles-engine';
-import { __ } from '@wordpress/i18n';
-import { Tooltip as WCTooltip } from '@wordpress/components';
 
 /**
  * Internal dependencies
  */
 import ContrastChecker from '../components/contrast-checker';
 import { useBlockElement } from '../components/block-list/use-block-props/use-block-refs';
-
-extend( [ a11yPlugin ] );
 
 function getComputedValue( node, property ) {
 	return node.ownerDocument.defaultView
@@ -90,7 +80,11 @@ function reducer( prevColors, newColors ) {
 	return hasChanged ? newColors : prevColors;
 }
 
-export default function BlockColorContrastChecker( { clientId, name } ) {
+export default function BlockColorContrastChecker( {
+	clientId,
+	name,
+	messageOverride,
+} ) {
 	const blockEl = useBlockElement( clientId );
 	const [ colors, setColors ] = useReducer( reducer, {} );
 
@@ -146,122 +140,8 @@ export default function BlockColorContrastChecker( { clientId, name } ) {
 			backgroundColor={ colors.backgroundColor }
 			textColor={ colors.textColor }
 			linkColor={ colors.linkColor }
+			messageOverride={ messageOverride }
 			enableAlphaChecker
 		/>
-	);
-}
-
-/**
- * Checks whether a foreground color has insufficient contrast against a
- * background color per WCAG AA (small text).
- *
- * @param {string} foreground Foreground color string (rgb/hex).
- * @param {string} background Background color string (rgb/hex).
- * @return {boolean} True when contrast is insufficient.
- */
-function hasPoorContrast( foreground, background ) {
-	if ( ! foreground || ! background ) {
-		return false;
-	}
-	const colordBackground = colord( background );
-	const colordForeground = colord( foreground );
-	// Skip transparent colors — the checker can't accurately evaluate them.
-	if ( colordBackground.alpha() < 1 || colordForeground.alpha() < 1 ) {
-		return false;
-	}
-	return ! colordForeground.isReadable( colordBackground, {
-		level: 'AA',
-		size: 'small',
-	} );
-}
-
-/**
- * Renders a small "unread" style dot indicator on a color control when the
- * block's current text/background color combination has insufficient contrast.
- * Hovering or focusing the indicator reveals the full message via a Tooltip.
- *
- * Intended to be passed as the `contrastChecker` prop of
- * `ColorGradientDropdownItem`.
- *
- * This indicator is intentionally not announced via `speak()`. The
- * accompanying panel notice (`BlockColorContrastChecker`) owns the
- * live-region announcement, and announcing here as well would duplicate
- * it whenever both are active. The dot remains accessible on its own via
- * the `aria-label`/tooltip when focused.
- *
- * @param {Object} props          Component props.
- * @param {string} props.clientId Block client ID.
- * @param {string} props.name     Block name.
- */
-export function ColorPopoverContrastChecker( { clientId, name } ) {
-	const blockEl = useBlockElement( clientId );
-	const [ colors, setColors ] = useReducer( reducer, {} );
-
-	const blockType = useSelect(
-		( select ) => {
-			return name
-				? select( blocksStore ).getBlockType( name )
-				: undefined;
-		},
-		[ name ]
-	);
-
-	// Re-read colors on every render to catch any change.
-	useLayoutEffect( () => {
-		if ( ! blockEl || ! blockType ) {
-			return;
-		}
-		window.requestAnimationFrame( () =>
-			window.requestAnimationFrame( () =>
-				setColors( getBlockElementColors( blockEl, blockType ) )
-			)
-		);
-	} );
-
-	// Watch for DOM attribute changes on the block element.
-	useLayoutEffect( () => {
-		if ( ! blockEl || ! blockType ) {
-			return;
-		}
-
-		const observer = new window.MutationObserver( () => {
-			setColors( getBlockElementColors( blockEl, blockType ) );
-		} );
-
-		observer.observe( blockEl, {
-			attributes: true,
-			attributeFilter: [ 'class', 'style' ],
-			subtree: true,
-		} );
-
-		return () => {
-			observer.disconnect();
-		};
-	}, [ blockEl, blockType ] );
-
-	const { backgroundColor, textColor, linkColor } = colors;
-
-	const isPoor =
-		hasPoorContrast( textColor, backgroundColor ) ||
-		hasPoorContrast( linkColor, backgroundColor );
-
-	if ( ! isPoor ) {
-		return null;
-	}
-
-	const message = __(
-		'This color combination may be hard for people to read.'
-	);
-
-	return (
-		<WCTooltip text={ message }>
-			{ /* tabIndex makes this focusable so keyboard users can trigger the tooltip. */ }
-			<div
-				tabIndex={ 0 }
-				role="img"
-				aria-label={ message }
-				className="block-editor-color-contrast-warning"
-			/>
-		</WCTooltip>
 	);
 }

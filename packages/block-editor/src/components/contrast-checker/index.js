@@ -23,6 +23,7 @@ function ContrastChecker( {
 	isLargeText,
 	textColor,
 	linkColor,
+	messageOverride,
 	enableAlphaChecker = false,
 } ) {
 	const currentBackgroundColor = backgroundColor || fallbackBackgroundColor;
@@ -80,6 +81,15 @@ function ContrastChecker( {
 			// Don't show the message if the background or text is transparent.
 			if ( backgroundColorHasTransparency || textHasTransparency ) {
 				continue;
+			}
+			// A caller can provide panel-specific copy that is clearer and
+			// more concise than the generic brighter/darker guidance.
+			if ( messageOverride ) {
+				message = messageOverride;
+				speakMessage = messageOverride;
+				// Break from the loop when we have a contrast warning.
+				// These messages take priority over the transparency warning.
+				break;
 			}
 			message =
 				backgroundColorBrightness < colordTextColor.brightness()

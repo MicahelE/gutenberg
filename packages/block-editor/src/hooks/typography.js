@@ -4,6 +4,7 @@
 import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
 import { useMemo, useCallback, Platform } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -27,9 +28,7 @@ import {
 	setStyleForState,
 	useBlockStyleState,
 } from './block-style-state';
-import BlockColorContrastChecker, {
-	ColorPopoverContrastChecker,
-} from './contrast-checker';
+import BlockColorContrastChecker from './contrast-checker';
 
 function omit( object, keys ) {
 	return Object.fromEntries(
@@ -222,12 +221,14 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 	};
 
 	// Contrast checking is enabled by default. It is disabled when editing a
-	// block style state, for gradients (which can't be reliably evaluated), or
-	// when a block opts out via `color.enableContrastChecker: false`.
+	// block style state, for gradients (which can't be reliably evaluated), when
+	// no text color is set in this panel, or when a block opts out via
+	// `color.enableContrastChecker: false`.
 	const enableContrastChecking =
 		Platform.OS === 'web' &&
 		! isStateSelected &&
 		! value?.color?.gradient &&
+		!! value?.color?.text &&
 		( settings?.color?.text || settings?.color?.link ) &&
 		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
 
@@ -239,17 +240,14 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 			value={ value }
 			onChange={ onChange }
 			defaultControls={ defaultControls }
-			colorContrastChecker={
-				<ColorPopoverContrastChecker
-					clientId={ clientId }
-					name={ name }
-				/>
-			}
 			contrastCheckerNotice={
 				enableContrastChecking && (
 					<BlockColorContrastChecker
 						clientId={ clientId }
 						name={ name }
+						messageOverride={ __(
+							'This color has poor contrast against the background. Consider increasing contrast.'
+						) }
 					/>
 				)
 			}

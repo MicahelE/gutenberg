@@ -202,7 +202,6 @@ export default function TypographyPanel( {
 	panelId,
 	defaultControls = DEFAULT_CONTROLS,
 	isGlobalStyles = false,
-	colorContrastChecker,
 	contrastCheckerNotice,
 } ) {
 	const decodeValue = ( rawValue ) =>
@@ -579,7 +578,6 @@ export default function TypographyPanel( {
 						colors,
 						disableCustomColors: ! areCustomSolidsEnabled,
 					} }
-					contrastChecker={ colorContrastChecker }
 					panelId={ panelId }
 				/>
 			) }

@@ -168,7 +168,6 @@ export default function BackgroundImagePanel( {
 	defaultControls = DEFAULT_CONTROLS,
 	defaultValues = {},
 	headerLabel = __( 'Background' ),
-	colorContrastChecker,
 	contrastCheckerNotice,
 } ) {
 	const colors = useColorsPerOrigin( settings );
@@ -395,7 +394,6 @@ export default function BackgroundImagePanel( {
 						colors,
 						disableCustomColors: ! areCustomSolidsEnabled,
 					} }
-					contrastChecker={ colorContrastChecker }
 					panelId={ panelId }
 				/>
 			) }

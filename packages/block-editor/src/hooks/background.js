@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { getBlockSupport } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { useCallback, Platform } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -16,9 +17,7 @@ import { useCallback, Platform } from '@wordpress/element';
 import InspectorControls from '../components/inspector-controls';
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
-import BlockColorContrastChecker, {
-	ColorPopoverContrastChecker,
-} from './contrast-checker';
+import BlockColorContrastChecker from './contrast-checker';
 import {
 	default as StylesBackgroundPanel,
 	useHasBackgroundPanel,
@@ -379,13 +378,14 @@ export function BackgroundImagePanel( {
 
 	// Contrast checking is enabled by default. It is disabled when editing a
 	// block style state, while a gradient is set (gradients can't be reliably
-	// evaluated), or when a block opts out via
-	// `color.enableContrastChecker: false`.
+	// evaluated), when no background color is set in this panel, or when a block
+	// opts out via `color.enableContrastChecker: false`.
 	const enableContrastChecking =
 		Platform.OS === 'web' &&
 		! isStateSelected &&
 		! styleValue?.color?.gradient &&
 		! styleValue?.background?.gradient &&
+		!! styleValue?.color?.background &&
 		( settings?.color?.text || settings?.color?.link ) &&
 		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
 
@@ -403,17 +403,14 @@ export function BackgroundImagePanel( {
 					? getStyleForState( style, selectedState )
 					: styleValue
 			}
-			colorContrastChecker={
-				<ColorPopoverContrastChecker
-					clientId={ clientId }
-					name={ name }
-				/>
-			}
 			contrastCheckerNotice={
 				enableContrastChecking && (
 					<BlockColorContrastChecker
 						clientId={ clientId }
 						name={ name }
+						messageOverride={ __(
+							'This color combination has poor contrast. Consider increasing contrast between background and foreground.'
+						) }
 					/>
 				)
 			}
