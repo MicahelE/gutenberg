@@ -8,9 +8,8 @@ import clsx from 'clsx';
  */
 import {
 	__experimentalToolsPanel as ToolsPanel,
-	__experimentalToolsPanelItem as ToolsPanelItem,
-	__experimentalHStack as HStack,
-	__experimentalZStack as ZStack,
+	__experimentalHStack as HStack, // eslint-disable-line @wordpress/use-recommended-components
+	__experimentalZStack as ZStack, // eslint-disable-line @wordpress/use-recommended-components
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	ColorIndicator,
 	Flex,
@@ -19,7 +18,7 @@ import {
 	Button,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
-import { useMemo, useRef } from '@wordpress/element';
+import { useCallback, useMemo, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getValueFromVariable } from '@wordpress/global-styles-engine';
 import { reset as resetIcon } from '@wordpress/icons';
@@ -33,6 +32,12 @@ import { useToolsPanelDropdownMenuProps } from './utils';
 import { setImmutably } from '../../utils/object';
 import { extractPresetSlug } from '../../utils/color-values';
 import { unlock } from '../../lock-unlock';
+import {
+	getCommonInheritanceTooltipText,
+	getInheritanceProps,
+	InheritanceActionsDropdown,
+	InheritanceToolsPanelItem,
+} from './inheritance';
 
 export function useHasColorPanel( settings ) {
 	const hasTextPanel = useHasTextPanel( settings );
@@ -206,20 +211,49 @@ function ColorPanelTab( {
 	inheritedSlug,
 	userValue,
 	setValue,
+	isPlaceholder,
 	colorGradientControlSettings,
 } ) {
+	// Display value: prefer the user's local value when set; otherwise
+	// fall back to the inherited value so the at-rest preselection is visible
+	// inside the picker.
+	const displayed = userValue ?? inheritedValue;
+	// Display-without-commit interceptor. `ColorPalette` and
+	// `GradientPicker` fire `onChange( undefined )` when the user
+	// clicks the currently-selected option. At rest, that click is the
+	// user's "accept inherited" gesture: the displayed value comes from
+	// `inheritedValue`, so re-route the `undefined` payload to a commit of
+	// the inherited value instead of the default "clear local" behaviour.
+	// Once a local value is set, the same click correctly clears local back
+	// to at rest, so the toggle behaviour is preserved.
+	const onChange = ( newValue, newSlug ) => {
+		if ( isPlaceholder && newValue === undefined ) {
+			setValue( inheritedValue );
+			return;
+		}
+		setValue( newValue, newSlug );
+	};
 	return (
 		<ColorGradientControl
 			{ ...colorGradientControlSettings }
 			showTitle={ false }
 			enableAlpha
 			__experimentalIsRenderedInSidebar
-			colorValue={ isGradient ? undefined : inheritedValue }
+			colorValue={ isGradient ? undefined : displayed }
 			colorSlug={ isGradient ? undefined : inheritedSlug }
-			gradientValue={ isGradient ? inheritedValue : undefined }
-			onColorChange={ isGradient ? undefined : setValue }
-			onGradientChange={ isGradient ? setValue : undefined }
-			clearable={ inheritedValue === userValue }
+			gradientValue={ isGradient ? displayed : undefined }
+			onColorChange={ isGradient ? undefined : onChange }
+			onGradientChange={ isGradient ? onChange : undefined }
+			/*
+			 * The control is clearable whenever a local value is set, so the
+			 * user can always reset their own override back to the inherited
+			 * (placeholder) value — even when nothing is inherited (e.g. a
+			 * legacy color.gradient read through into the background panel).
+			 * In placeholder mode (no local value) there is nothing local to
+			 * clear; clicking the active swatch accepts the inherited value
+			 * via the onChange interceptor above instead.
+			 */
+			clearable={ userValue !== undefined }
 			headingLevel={ 3 }
 		/>
 	);
@@ -235,15 +269,40 @@ export function ColorPanelDropdown( {
 	colorGradientControlSettings,
 	panelId,
 	className = 'block-editor-tools-panel-color-gradient-settings__item',
+	isPlaceholder = false,
+	hasInheritedValue = false,
+	showInheritanceLabelIndicators = true,
+	inheritedSources = {},
 } ) {
-	const currentTab = tabs.find( ( tab ) => tab.userValue !== undefined );
+	const currentTab =
+		tabs.find( ( tab ) => tab.userValue !== undefined ) ??
+		tabs.find(
+			( tab ) => tab.isPlaceholder || tab.inheritedValue !== undefined
+		);
 	const { key: firstTabKey, ...firstTab } = tabs[ 0 ] ?? {};
 	const colorGradientDropdownButtonRef = useRef( undefined );
+	const inheritanceProps = ( isInherited, hasLocalOverride, classes ) =>
+		showInheritanceLabelIndicators
+			? getInheritanceProps( isInherited, hasLocalOverride, classes )
+			: { className: classes };
+	const tabSourcePaths = tabs.flatMap( ( tab ) => tab.sourcePaths ?? [] );
+	const inheritanceTooltipText = getCommonInheritanceTooltipText(
+		inheritedSources,
+		tabSourcePaths
+	);
+	const hasLocalOverride =
+		showInheritanceLabelIndicators && hasValue() && hasInheritedValue;
 	return (
-		<ToolsPanelItem
-			className={ className }
+		<InheritanceToolsPanelItem
+			{ ...inheritanceProps(
+				isPlaceholder,
+				hasLocalOverride,
+				className
+			) }
+			showLocalOverrideActionsInLabel={ false }
 			hasValue={ hasValue }
 			label={ label }
+			inheritanceTooltipText={ inheritanceTooltipText }
 			onDeselect={ resetValue }
 			isShownByDefault={ isShownByDefault }
 			panelId={ panelId }
@@ -270,23 +329,36 @@ export function ColorPanelDropdown( {
 									label={ label }
 								/>
 							</Button>
-							{ hasValue() && (
-								<Button
-									__next40pxDefaultSize
-									label={ __( 'Reset' ) }
-									className="block-editor-panel-color-gradient-settings__reset"
-									size="small"
-									icon={ resetIcon }
-									onClick={ () => {
-										resetValue();
-										if ( isOpen ) {
-											onToggle();
-										}
-										// Return focus to parent button
-										colorGradientDropdownButtonRef.current?.focus();
-									} }
-								/>
-							) }
+							{ hasValue() &&
+								( hasLocalOverride ? (
+									<InheritanceActionsDropdown
+										className="block-editor-panel-color-gradient-settings__reset"
+										onResetToInherited={ () => {
+											resetValue();
+											if ( isOpen ) {
+												onToggle();
+											}
+											// Return focus to parent button.
+											colorGradientDropdownButtonRef.current?.focus();
+										} }
+									/>
+								) : (
+									<Button
+										__next40pxDefaultSize
+										label={ __( 'Reset' ) }
+										className="block-editor-panel-color-gradient-settings__reset"
+										size="small"
+										icon={ resetIcon }
+										onClick={ () => {
+											resetValue();
+											if ( isOpen ) {
+												onToggle();
+											}
+											// Return focus to parent button.
+											colorGradientDropdownButtonRef.current?.focus();
+										} }
+									/>
+								) ) }
 						</>
 					);
 				} }
@@ -340,7 +412,7 @@ export function ColorPanelDropdown( {
 					</DropdownContentWrapper>
 				) }
 			/>
-		</ToolsPanelItem>
+		</InheritanceToolsPanelItem>
 	);
 }
 
@@ -349,11 +421,13 @@ export default function ColorPanel( {
 	value,
 	onChange,
 	inheritedValue = value,
+	inheritedSources = {},
 	settings,
 	panelId,
 	defaultControls = DEFAULT_CONTROLS,
 	label,
 	children,
+	showInheritanceLabelIndicators = true,
 } ) {
 	const colors = useColorsPerOrigin( settings );
 	const gradients = useGradientsPerOrigin( settings );
@@ -387,7 +461,6 @@ export default function ColorPanel( {
 			? 'var:preset|gradient|' + gradientObject.slug
 			: gradientValue;
 	};
-
 	// BackgroundColor
 	const showBackgroundPanel = useHasBackgroundColorPanel( settings );
 	const backgroundColor = decodeValue( inheritedValue?.color?.background );
@@ -518,92 +591,103 @@ export default function ColorPanel( {
 	const resetTextColor = () => setTextColor( undefined );
 
 	// Elements
-	const elements = [
-		{
-			name: 'caption',
-			label: __( 'Captions' ),
-			showPanel: showCaptionPanel,
-		},
-		{
-			name: 'button',
-			label: __( 'Button' ),
-			showPanel: showButtonPanel,
-		},
-		{
-			name: 'heading',
-			label: __( 'Heading' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h1',
-			label: __( 'H1' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h2',
-			label: __( 'H2' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h3',
-			label: __( 'H3' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h4',
-			label: __( 'H4' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h5',
-			label: __( 'H5' ),
-			showPanel: showHeadingPanel,
-		},
-		{
-			name: 'h6',
-			label: __( 'H6' ),
-			showPanel: showHeadingPanel,
-		},
-	];
+	const elements = useMemo(
+		() => [
+			{
+				name: 'caption',
+				label: __( 'Captions' ),
+				showPanel: showCaptionPanel,
+			},
+			{
+				name: 'button',
+				label: __( 'Button' ),
+				showPanel: showButtonPanel,
+			},
+			{
+				name: 'heading',
+				label: __( 'Heading' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h1',
+				label: __( 'H1' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h2',
+				label: __( 'H2' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h3',
+				label: __( 'H3' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h4',
+				label: __( 'H4' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h5',
+				label: __( 'H5' ),
+				showPanel: showHeadingPanel,
+			},
+			{
+				name: 'h6',
+				label: __( 'H6' ),
+				showPanel: showHeadingPanel,
+			},
+		],
+		[ showButtonPanel, showCaptionPanel, showHeadingPanel ]
+	);
 
-	const resetAllFilter = ( previousValue ) => {
-		return {
-			...previousValue,
-			color: undefined,
-			elements: {
-				...previousValue?.elements,
-				link: {
-					...previousValue?.elements?.link,
-					color: undefined,
-					':hover': {
+	const resetAllFilter = useCallback(
+		( previousValue ) => {
+			return {
+				...previousValue,
+				color: undefined,
+				elements: {
+					...previousValue?.elements,
+					link: {
+						...previousValue?.elements?.link,
 						color: undefined,
-					},
-				},
-				...elements.reduce( ( acc, element ) => {
-					return {
-						...acc,
-						[ element.name ]: {
-							...previousValue?.elements?.[ element.name ],
+						':hover': {
 							color: undefined,
 						},
-					};
-				}, {} ),
-			},
-		};
-	};
+					},
+					...elements.reduce( ( acc, element ) => {
+						return {
+							...acc,
+							[ element.name ]: {
+								...previousValue?.elements?.[ element.name ],
+								color: undefined,
+							},
+						};
+					}, {} ),
+				},
+			};
+		},
+		[ elements ]
+	);
 
 	const items = [
 		showTextPanel && {
 			key: 'text',
 			label: __( 'Text' ),
+			sourcePaths: [ 'color.text' ],
 			hasValue: hasTextColor,
 			resetValue: resetTextColor,
 			isShownByDefault: defaultControls.text,
-			indicators: [ textColor ],
+			indicators: [ userTextColor ?? textColor ],
+			isPlaceholder:
+				userTextColor === undefined && textColor !== undefined,
+			hasInheritedValue: textColor !== undefined,
 			tabs: [
 				{
 					key: 'text',
 					label: __( 'Text' ),
+					sourcePaths: [ 'color.text' ],
 					inheritedValue: textColor,
 					inheritedSlug: extractPresetSlug(
 						inheritedValue?.color?.text,
@@ -611,23 +695,37 @@ export default function ColorPanel( {
 					),
 					setValue: setTextColor,
 					userValue: userTextColor,
+					isPlaceholder:
+						userTextColor === undefined && textColor !== undefined,
 				},
 			],
 		},
 		showBackgroundPanel && {
 			key: 'background',
 			label: __( 'Background' ),
+			sourcePaths: [ 'color.background', 'color.gradient' ],
 			hasValue: hasBackground,
 			resetValue: resetBackground,
 			isShownByDefault: defaultControls.background,
 			indicators: [
-				( showGradientColors ? gradient : undefined ) ??
+				userGradient ??
+					userBackgroundColor ??
+					( showGradientColors ? gradient : undefined ) ??
 					backgroundColor,
 			],
+			isPlaceholder:
+				userBackgroundColor === undefined &&
+				userGradient === undefined &&
+				( backgroundColor !== undefined ||
+					( showGradientColors && gradient !== undefined ) ),
+			hasInheritedValue:
+				backgroundColor !== undefined ||
+				( showGradientColors && gradient !== undefined ),
 			tabs: [
 				hasSolidColors && {
 					key: 'background',
 					label: __( 'Color' ),
+					sourcePaths: [ 'color.background' ],
 					inheritedValue: backgroundColor,
 					inheritedSlug: extractPresetSlug(
 						inheritedValue?.color?.background,
@@ -635,28 +733,48 @@ export default function ColorPanel( {
 					),
 					setValue: setBackgroundColor,
 					userValue: userBackgroundColor,
+					isPlaceholder:
+						userBackgroundColor === undefined &&
+						backgroundColor !== undefined,
 				},
 				showGradientColors && {
 					key: 'gradient',
 					label: __( 'Gradient' ),
+					sourcePaths: [ 'color.gradient' ],
 					inheritedValue: gradient,
 					setValue: setGradient,
 					userValue: userGradient,
 					isGradient: true,
+					isPlaceholder:
+						userGradient === undefined && gradient !== undefined,
 				},
 			].filter( Boolean ),
 		},
 		showLinkPanel && {
 			key: 'link',
 			label: __( 'Link' ),
+			sourcePaths: [
+				'elements.link.color.text',
+				'elements.link.:hover.color.text',
+			],
 			hasValue: hasLink,
 			resetValue: resetLink,
 			isShownByDefault: defaultControls.link,
-			indicators: [ linkColor, hoverLinkColor ],
+			indicators: [
+				userLinkColor ?? linkColor,
+				userHoverLinkColor ?? hoverLinkColor,
+			],
+			isPlaceholder:
+				userLinkColor === undefined &&
+				userHoverLinkColor === undefined &&
+				( linkColor !== undefined || hoverLinkColor !== undefined ),
+			hasInheritedValue:
+				linkColor !== undefined || hoverLinkColor !== undefined,
 			tabs: [
 				{
 					key: 'link',
 					label: __( 'Default' ),
+					sourcePaths: [ 'elements.link.color.text' ],
 					inheritedValue: linkColor,
 					inheritedSlug: extractPresetSlug(
 						inheritedValue?.elements?.link?.color?.text,
@@ -664,10 +782,13 @@ export default function ColorPanel( {
 					),
 					setValue: setLinkColor,
 					userValue: userLinkColor,
+					isPlaceholder:
+						userLinkColor === undefined && linkColor !== undefined,
 				},
 				{
 					key: 'hover',
 					label: __( 'Hover' ),
+					sourcePaths: [ 'elements.link.:hover.color.text' ],
 					inheritedValue: hoverLinkColor,
 					inheritedSlug: extractPresetSlug(
 						inheritedValue?.elements?.link?.[ ':hover' ]?.color
@@ -676,6 +797,9 @@ export default function ColorPanel( {
 					),
 					setValue: setHoverLinkColor,
 					userValue: userHoverLinkColor,
+					isPlaceholder:
+						userHoverLinkColor === undefined &&
+						hoverLinkColor !== undefined,
 				},
 			],
 		},
@@ -761,28 +885,65 @@ export default function ColorPanel( {
 		// as there isn't yet a way to set padding for the element.
 		const supportsBackground = name !== 'caption';
 
+		// Per-tab placeholder flags. The item-level placeholder is active when
+		// there is no local color on any axis and at least one inherited color.
+		const isElementTextPlaceholder =
+			elementTextUserColor === undefined &&
+			elementTextColor !== undefined;
+		const isElementBackgroundPlaceholder =
+			elementBackgroundUserColor === undefined &&
+			elementBackgroundColor !== undefined;
+		const isElementGradientPlaceholder =
+			elementGradientUserColor === undefined &&
+			elementGradient !== undefined;
+		const isElementPlaceholder =
+			elementTextUserColor === undefined &&
+			elementBackgroundUserColor === undefined &&
+			elementGradientUserColor === undefined &&
+			( elementTextColor !== undefined ||
+				elementBackgroundColor !== undefined ||
+				elementGradient !== undefined );
+		const hasElementInheritedValue =
+			elementTextColor !== undefined ||
+			elementBackgroundColor !== undefined ||
+			elementGradient !== undefined;
+
 		items.push( {
 			key: name,
 			label: elementLabel,
+			sourcePaths: [
+				`elements.${ name }.color.text`,
+				`elements.${ name }.color.background`,
+				`elements.${ name }.color.gradient`,
+			],
 			hasValue: hasElement,
 			resetValue: resetElement,
 			isShownByDefault: defaultControls[ name ],
 			indicators:
 				supportsTextColor && supportsBackground
 					? [
-							elementTextColor,
-							elementGradient ?? elementBackgroundColor,
+							elementTextUserColor ?? elementTextColor,
+							elementGradientUserColor ??
+								elementGradient ??
+								elementBackgroundUserColor ??
+								elementBackgroundColor,
 					  ]
 					: [
 							supportsTextColor
-								? elementTextColor
-								: elementGradient ?? elementBackgroundColor,
+								? elementTextUserColor ?? elementTextColor
+								: elementGradientUserColor ??
+								  elementGradient ??
+								  elementBackgroundUserColor ??
+								  elementBackgroundColor,
 					  ],
+			isPlaceholder: isElementPlaceholder,
+			hasInheritedValue: hasElementInheritedValue,
 			tabs: [
 				hasSolidColors &&
 					supportsTextColor && {
 						key: 'text',
 						label: __( 'Text' ),
+						sourcePaths: [ `elements.${ name }.color.text` ],
 						inheritedValue: elementTextColor,
 						inheritedSlug: extractPresetSlug(
 							inheritedValue?.elements?.[ name ]?.color?.text,
@@ -790,11 +951,13 @@ export default function ColorPanel( {
 						),
 						setValue: setElementTextColor,
 						userValue: elementTextUserColor,
+						isPlaceholder: isElementTextPlaceholder,
 					},
 				hasSolidColors &&
 					supportsBackground && {
 						key: 'background',
 						label: __( 'Background' ),
+						sourcePaths: [ `elements.${ name }.color.background` ],
 						inheritedValue: elementBackgroundColor,
 						inheritedSlug: extractPresetSlug(
 							inheritedValue?.elements?.[ name ]?.color
@@ -803,15 +966,18 @@ export default function ColorPanel( {
 						),
 						setValue: setElementBackgroundColor,
 						userValue: elementBackgroundUserColor,
+						isPlaceholder: isElementBackgroundPlaceholder,
 					},
 				hasGradientColors &&
 					supportsBackground && {
 						key: 'gradient',
 						label: __( 'Gradient' ),
+						sourcePaths: [ `elements.${ name }.color.gradient` ],
 						inheritedValue: elementGradient,
 						setValue: setElementGradient,
 						userValue: elementGradientUserColor,
 						isGradient: true,
+						isPlaceholder: isElementGradientPlaceholder,
 					},
 			].filter( Boolean ),
 		} );
@@ -831,6 +997,10 @@ export default function ColorPanel( {
 					<ColorPanelDropdown
 						key={ key }
 						{ ...restItem }
+						showInheritanceLabelIndicators={
+							showInheritanceLabelIndicators
+						}
+						inheritedSources={ inheritedSources }
 						colorGradientControlSettings={ {
 							colors,
 							disableCustomColors: ! areCustomSolidsEnabled,

@@ -1,10 +1,11 @@
 /**
+ * External dependencies
+ */
+
+/**
  * WordPress dependencies
  */
-import {
-	__experimentalToolsPanel as ToolsPanel,
-	__experimentalToolsPanelItem as ToolsPanelItem,
-} from '@wordpress/components';
+import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getValueFromVariable } from '@wordpress/global-styles-engine';
@@ -17,6 +18,11 @@ import { ColorPanelDropdown } from './color-panel';
 import { useGradientsPerOrigin } from './hooks';
 import { useToolsPanelDropdownMenuProps } from './utils';
 import { setImmutably } from '../../utils/object';
+import {
+	getInheritanceProps,
+	getInheritanceTooltipTextByPath,
+	InheritanceToolsPanelItem,
+} from './inheritance';
 
 const DEFAULT_CONTROLS = {
 	backgroundImage: true,
@@ -92,6 +98,59 @@ export function hasBackgroundGradientValue( style ) {
 	);
 }
 
+const BACKGROUND_STYLE_KEYS = [
+	'backgroundImage',
+	'gradient',
+	'backgroundPosition',
+	'backgroundRepeat',
+	'backgroundSize',
+	'backgroundAttachment',
+];
+
+export function mergeInheritedBackgroundStyle( style, inheritedStyle ) {
+	const hasLocalBackgroundStyle =
+		!! style?.color?.gradient ||
+		BACKGROUND_STYLE_KEYS.some(
+			( key ) => style?.background?.[ key ] !== undefined
+		);
+
+	if ( ! hasLocalBackgroundStyle ) {
+		return style;
+	}
+
+	const mergedBackground = BACKGROUND_STYLE_KEYS.reduce( ( acc, key ) => {
+		const value = style?.background?.[ key ];
+		const inheritedValue = inheritedStyle?.background?.[ key ];
+
+		if ( value !== undefined ) {
+			acc[ key ] = value;
+		} else if ( inheritedValue !== undefined ) {
+			acc[ key ] = inheritedValue;
+		}
+
+		return acc;
+	}, {} );
+
+	if (
+		mergedBackground.gradient === undefined &&
+		inheritedStyle?.color?.gradient !== undefined
+	) {
+		mergedBackground.gradient = inheritedStyle.color.gradient;
+	}
+
+	if ( Object.keys( mergedBackground ).length === 0 ) {
+		return style;
+	}
+
+	return {
+		...style,
+		background: {
+			...style?.background,
+			...mergedBackground,
+		},
+	};
+}
+
 function BackgroundToolsPanel( {
 	resetAllFilter,
 	onChange,
@@ -129,11 +188,13 @@ export default function BackgroundImagePanel( {
 	value,
 	onChange,
 	inheritedValue,
+	inheritedSources = {},
 	settings,
 	panelId,
 	defaultControls = DEFAULT_CONTROLS,
 	defaultValues = {},
 	headerLabel = __( 'Background' ),
+	showInheritanceLabelIndicators = true,
 } ) {
 	const gradients = useGradientsPerOrigin( settings );
 	const areCustomGradientsEnabled = settings?.color?.customGradient;
@@ -227,6 +288,13 @@ export default function BackgroundImagePanel( {
 		onChange( newValue );
 	};
 
+	const inheritanceProps = ( isInherited, hasLocalOverride, className ) =>
+		showInheritanceLabelIndicators
+			? getInheritanceProps( isInherited, hasLocalOverride, className )
+			: {};
+	const tooltipText = ( path ) =>
+		getInheritanceTooltipTextByPath( inheritedSources, path );
+
 	return (
 		<Wrapper
 			resetAllFilter={ resetAllFilter }
@@ -236,10 +304,23 @@ export default function BackgroundImagePanel( {
 			headerLabel={ headerLabel }
 		>
 			{ showBackgroundImageControl && (
-				<ToolsPanelItem
-					className="block-editor-background-panel__item"
+				<InheritanceToolsPanelItem
+					{ ...inheritanceProps(
+						hasBackgroundImageValue( {
+							background: inheritedValue?.background,
+						} ) && ! hasBackgroundImageValue( value ),
+						hasBackgroundImageValue( value ) &&
+							hasBackgroundImageValue( {
+								background: inheritedValue?.background,
+							} ),
+						'block-editor-background-panel__item'
+					) }
+					showLocalOverrideActionsInLabel={ false }
 					hasValue={ () => hasBackgroundImageValue( value ) }
 					label={ __( 'Image' ) }
+					inheritanceTooltipText={ tooltipText(
+						'background.backgroundImage'
+					) }
 					onDeselect={ resetBackground }
 					isShownByDefault={ defaultControls.backgroundImage }
 					panelId={ panelId }
@@ -252,25 +333,48 @@ export default function BackgroundImagePanel( {
 						defaultControls={ defaultControls }
 						defaultValues={ defaultValues }
 					/>
-				</ToolsPanelItem>
+				</InheritanceToolsPanelItem>
 			) }
 			{ showBackgroundGradientControl && (
 				<ColorPanelDropdown
 					className="block-editor-background-panel__item"
+					showInheritanceLabelIndicators={
+						showInheritanceLabelIndicators
+					}
+					isPlaceholder={
+						currentGradient === undefined &&
+						inheritedGradient !== undefined
+					}
+					hasInheritedValue={ inheritedGradient !== undefined }
 					label={ __( 'Gradient' ) }
+					inheritedSources={ inheritedSources }
 					hasValue={ () => hasBackgroundGradientValue( value ) }
 					resetValue={ resetGradient }
 					isShownByDefault={ defaultControls.gradient }
-					indicators={ [ currentGradient ] }
+					/*
+					 * Show the inherited gradient in the indicator until a local
+					 * value is set.
+					 */
+					indicators={ [ currentGradient ?? inheritedGradient ] }
+					/*
+					 * Commit the inherited value when the user clicks the active
+					 * swatch while the control is displaying inherited data.
+					 */
 					tabs={ [
 						{
 							key: 'gradient',
 							label: __( 'Gradient' ),
-							inheritedValue:
-								currentGradient ?? inheritedGradient,
+							sourcePaths: [
+								'background.gradient',
+								'color.gradient',
+							],
+							inheritedValue: inheritedGradient,
 							setValue: setGradient,
 							userValue: currentGradient,
 							isGradient: true,
+							isPlaceholder:
+								currentGradient === undefined &&
+								inheritedGradient !== undefined,
 						},
 					] }
 					colorGradientControlSettings={ {
