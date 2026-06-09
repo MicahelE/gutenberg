@@ -13,7 +13,10 @@ import ColorGradientDropdownItem from './color-gradient-dropdown-item';
 import { useColorsPerOrigin, useGradientsPerOrigin } from './hooks';
 import { useToolsPanelDropdownMenuProps } from './utils';
 import { setImmutably } from '../../utils/object';
-import { extractPresetSlug } from '../../utils/color-values';
+import {
+	extractPresetSlug,
+	encodeColorValueWithPalette,
+} from '../../utils/color-values';
 
 // The Color panel now only contains link and element (heading, button,
 // caption, h1–h6) controls. Top-level text color lives in the
@@ -119,29 +122,6 @@ export function ColorToolsPanel( {
 			</div>
 		</ToolsPanel>
 	);
-}
-
-/**
- * Encodes a color value for storage in the style object.
- *
- * When a `slug` is provided it is used directly (slug-based selection path).
- * Otherwise the function falls back to looking up the hex value in the
- * palette; if found it encodes the slug, otherwise it stores the raw hex.
- *
- * Extracted to module scope so it is not re-created on every render.
- * Callers pass the flattened palette (`allColors`), computed once in `ColorPanel` from the per-origin `colors` array.
- *
- * @param {Array}       allColors  Flat array of `{ color, slug }` objects.
- * @param {string|void} colorValue Hex or CSS color string.
- * @param {string|void} slug       Optional palette slug from slug-aware selection.
- * @return {string|void} Encoded value suitable for the style object.
- */
-function encodeColorValueWithPalette( allColors, colorValue, slug ) {
-	if ( slug ) {
-		return 'var:preset|color|' + slug;
-	}
-	const colorObject = allColors.find( ( { color } ) => color === colorValue );
-	return colorObject ? 'var:preset|color|' + colorObject.slug : colorValue;
 }
 
 const DEFAULT_CONTROLS = {
