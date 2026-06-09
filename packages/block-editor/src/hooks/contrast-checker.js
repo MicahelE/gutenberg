@@ -11,7 +11,6 @@ import { useLayoutEffect, useReducer } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blocksStore } from '@wordpress/blocks';
 import { getBlockSelector } from '@wordpress/global-styles-engine';
-import { speak } from '@wordpress/a11y';
 import { __ } from '@wordpress/i18n';
 import { Tooltip as WCTooltip } from '@wordpress/components';
 
@@ -184,6 +183,12 @@ function hasPoorContrast( foreground, background ) {
  * Intended to be passed as the `contrastChecker` prop of
  * `ColorGradientDropdownItem`.
  *
+ * This indicator is intentionally not announced via `speak()`. The
+ * accompanying panel notice (`BlockColorContrastChecker`) owns the
+ * live-region announcement, and announcing here as well would duplicate
+ * it whenever both are active. The dot remains accessible on its own via
+ * the `aria-label`/tooltip when focused.
+ *
  * @param {Object} props          Component props.
  * @param {string} props.clientId Block client ID.
  * @param {string} props.name     Block name.
@@ -247,9 +252,6 @@ export function ColorPopoverContrastChecker( { clientId, name } ) {
 	const message = __(
 		'This color combination may be hard for people to read.'
 	);
-
-	// Announce to screen readers whenever the warning becomes active.
-	speak( message );
 
 	return (
 		<WCTooltip text={ message }>
