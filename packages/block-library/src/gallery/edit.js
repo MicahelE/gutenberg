@@ -834,13 +834,15 @@ export default function GalleryEdit( props ) {
 				) }
 				{ ! isDynamic && (
 					<PanelBody title={ __( 'Source' ) }>
-						<Button
-							__next40pxDefaultSize
-							variant="secondary"
-							onClick={ requestEnableDynamicMode }
-						>
-							{ __( 'Use images attached to the post' ) }
-						</Button>
+						<div className="wp-block-gallery__source-settings">
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								onClick={ requestEnableDynamicMode }
+							>
+								{ __( 'Use images attached to the post' ) }
+							</Button>
+						</div>
 					</PanelBody>
 				) }
 				<ToolsPanel
