@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Code Quality
+
+- Move `@types/react` from `dependencies` to an optional peer dependency so consumers' React type version is used [#79095](https://github.com/WordPress/gutenberg/pull/79095).
+
 ## 16.0.0 (2026-06-10)
 
 ### Breaking Changes
