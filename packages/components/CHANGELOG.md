@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Point the legacy `--wp-components-*` color fallbacks at the design system tokens (`--wpds-*` / `--wp-admin-theme-color*`), so component styles get sensible defaults from the prebuilt token stylesheet without a runtime `<ThemeProvider>` ([#78664](https://github.com/WordPress/gutenberg/pull/78664)).
+
 ## 35.0.0 (2026-06-10)
 
 ### Breaking Changes
