@@ -356,7 +356,11 @@ function gutenberg_start_cross_origin_isolation_output_buffer(): void {
 	 */
 	$use_dip = apply_filters(
 		'gutenberg_use_document_isolation_policy',
-		null !== $chromium_version && $chromium_version >= 137
+		// TEMP (do not merge): Chromium 148 regresses DIP — breaks
+		// window.open() named-tab reuse (preview) and the CSM runtime.
+		// Cap the upper bound to demonstrate that DIP is the cause:
+		// preview e2es go green and CSM e2es skip. See PR discussion.
+		null !== $chromium_version && $chromium_version >= 137 && $chromium_version < 148
 	);
 
 	if ( ! $use_dip ) {
