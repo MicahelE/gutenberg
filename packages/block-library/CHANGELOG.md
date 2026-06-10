@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Gallery: add a dynamic mode that displays images resolved from a source (initially the images attached to the current post) instead of manually-added image blocks, with an editor preview, mode toggles, and server-side rendering. [#78796](https://github.com/WordPress/gutenberg/pull/78796).
+
 ## 9.48.0 (2026-06-10)
 
 ### Code Quality

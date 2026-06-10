@@ -17,6 +17,10 @@ import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	ToolbarDropdownMenu,
+	ToolbarButton,
+	PanelBody,
+	Button,
+	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
 import {
 	store as blockEditorStore,
@@ -28,7 +32,7 @@ import {
 	MediaReplaceFlow,
 	useSettings,
 } from '@wordpress/block-editor';
-import { useEffect, useMemo } from '@wordpress/element';
+import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { View } from '@wordpress/primitives';
@@ -66,6 +70,15 @@ import useImageSizes from './use-image-sizes';
 import useGetNewImages from './use-get-new-images';
 import useGetMedia from './use-get-media';
 import GapStyles from './gap-styles';
+import useDynamicImages from './use-dynamic-images';
+import DynamicGalleryPreview from './dynamic-gallery-preview';
+import buildImageBlockAttributes from './build-image-block-attributes';
+import {
+	getSourceDescription,
+	DEFAULT_ORDERBY,
+	DEFAULT_ORDER,
+} from './dynamic-source';
+import OrderControl from './order-control';
 
 const MAX_COLUMNS = 8;
 const LINK_OPTIONS = [
@@ -127,7 +140,17 @@ export default function GalleryEdit( props ) {
 		isSelected,
 		insertBlocksAfter,
 		isContentLocked,
+		context,
+		__unstableLayoutClassNames: layoutClassNames,
 	} = props;
+
+	const isDynamic = !! attributes.dynamicContent;
+	const postId = context?.postId;
+
+	// Current source ordering, falling back to the shared defaults when unset.
+	const sourceOrderby =
+		attributes.dynamicContent?.args?.orderBy ?? DEFAULT_ORDERBY;
+	const sourceOrder = attributes.dynamicContent?.args?.order ?? DEFAULT_ORDER;
 
 	const [ lightboxSetting, defaultRatios, themeRatios, showDefaultRatios ] =
 		useSettings(
@@ -144,6 +167,7 @@ export default function GalleryEdit( props ) {
 		: LINK_OPTIONS;
 
 	const {
+		align,
 		navigationButtonType,
 		columns,
 		imageCrop,
@@ -206,15 +230,38 @@ export default function GalleryEdit( props ) {
 
 	const newImages = useGetNewImages( images, imageData );
 
-	// Check if there is at least one image with lightbox enabled
-	const hasLightboxImages = lightboxSetting?.enabled
-		? images.filter(
+	// Dynamic mode: resolve the configured source to media and build the
+	// (non-persisted) image blocks used for the editor preview.
+	const {
+		media: dynamicMedia,
+		imageBlocks: dynamicImageBlocks,
+		isResolving: isResolvingDynamic,
+	} = useDynamicImages( attributes, { postId } );
+
+	// State that drives counts/size options should reflect the dynamic media
+	// when the gallery is in dynamic mode.
+	const displayedImageCount = isDynamic ? dynamicMedia.length : images.length;
+
+	const [ isConfirmingDynamic, setIsConfirmingDynamic ] = useState( false );
+
+	// Check if there is at least one image with lightbox enabled. In dynamic
+	// mode the images inherit the gallery's link setting, so the lightbox is on
+	// when the gallery links images to the lightbox.
+	let hasLightboxImages;
+	if ( isDynamic ) {
+		hasLightboxImages = linkTo === LINK_DESTINATION_LIGHTBOX;
+	} else if ( lightboxSetting?.enabled ) {
+		hasLightboxImages =
+			images.filter(
 				( image ) =>
 					image.attributes?.lightbox?.enabled === undefined ||
 					image.attributes?.lightbox?.enabled === true
-		  ).length > 0
-		: images.filter( ( image ) => image.attributes.lightbox?.enabled )
+			).length > 0;
+	} else {
+		hasLightboxImages =
+			images.filter( ( image ) => image.attributes.lightbox?.enabled )
 				.length > 0;
+	}
 
 	const themeOptions = themeRatios?.map( ( { name, ratio } ) => ( {
 		label: name,
@@ -249,7 +296,7 @@ export default function GalleryEdit( props ) {
 	}, [ newImages ] );
 
 	const imageSizeOptions = useImageSizes(
-		imageData,
+		isDynamic ? dynamicMedia : imageData,
 		isSelected,
 		getSettings
 	);
@@ -412,6 +459,60 @@ export default function GalleryEdit( props ) {
 
 	function onUploadError( message ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+	}
+
+	// Switches the gallery into dynamic mode, displaying images attached to the
+	// current post. Any manually-added image blocks are removed.
+	function enableDynamicMode() {
+		setAttributes( { dynamicContent: { source: 'core/attached-media' } } );
+		replaceInnerBlocks( clientId, [] );
+		setIsConfirmingDynamic( false );
+	}
+
+	// Requests dynamic mode, confirming first if it would discard images that
+	// were added by hand (a one-way, destructive change).
+	function requestEnableDynamicMode() {
+		if ( hasImages ) {
+			setIsConfirmingDynamic( true );
+		} else {
+			enableDynamicMode();
+		}
+	}
+
+	// "Pins" a dynamic gallery: materializes the currently-resolved media as
+	// real, editable image blocks and leaves dynamic mode.
+	function convertToStatic() {
+		const blocks = dynamicMedia.map( ( mediaItem ) =>
+			createBlock(
+				'core/image',
+				buildImageBlockAttributes( mediaItem, attributes )
+			)
+		);
+		replaceInnerBlocks( clientId, blocks );
+		setAttributes( { dynamicContent: undefined } );
+	}
+
+	// Updates the source ordering within `dynamicContent.args`. Passing
+	// `undefined` (or the default order) strips the keys so they aren't
+	// persisted redundantly and the ToolsPanel item reads as unset.
+	function setSourceOrder( nextOrderby, nextOrder ) {
+		const nextArgs = { ...attributes.dynamicContent?.args };
+		delete nextArgs.orderBy;
+		delete nextArgs.order;
+		if (
+			nextOrderby !== undefined &&
+			( nextOrderby !== DEFAULT_ORDERBY || nextOrder !== DEFAULT_ORDER )
+		) {
+			nextArgs.orderBy = nextOrderby;
+			nextArgs.order = nextOrder;
+		}
+		const nextSource = { ...attributes.dynamicContent };
+		if ( Object.keys( nextArgs ).length ) {
+			nextSource.args = nextArgs;
+		} else {
+			delete nextSource.args;
+		}
+		setAttributes( { dynamicContent: nextSource } );
 	}
 
 	function setLinkTo( value ) {
@@ -595,23 +696,81 @@ export default function GalleryEdit( props ) {
 	);
 
 	const blockProps = useBlockProps( {
-		className: clsx( className, 'has-nested-images' ),
+		className: clsx(
+			className,
+			'has-nested-images',
+			// In dynamic mode there are no inner blocks and the gallery isn't
+			// rendered through the `Gallery` component, so the classes that
+			// component normally composes onto the `<figure>` (see `gallery.js`)
+			// must be added here to keep the preview's flex/crop layout matching
+			// the static gallery and the frontend.
+			isDynamic && [
+				layoutClassNames,
+				'blocks-gallery-grid',
+				{
+					[ `align${ align }` ]: align,
+					[ `columns-${ columns }` ]: columns !== undefined,
+					'columns-default': columns === undefined,
+					'is-cropped': imageCrop,
+				},
+			]
+		),
 	} );
+
+	// Context the gallery provides to its (previewed) image blocks.
+	const galleryContext = useMemo(
+		() => ( {
+			allowResize: attributes.allowResize ?? false,
+			imageCrop,
+			fixedHeight: attributes.fixedHeight,
+			navigationButtonType,
+		} ),
+		[
+			attributes.allowResize,
+			imageCrop,
+			attributes.fixedHeight,
+			navigationButtonType,
+		]
+	);
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		defaultBlock: DEFAULT_BLOCK,
 		directInsert: true,
 		orientation: 'horizontal',
 		renderAppender: false,
+		// In dynamic mode the gallery has no real inner blocks to navigate
+		// (it renders a preview of the query result), so opt the instance out
+		// of the List View.
+		listView: ! isDynamic,
 	} );
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	if ( ! hasImages ) {
+	if ( ! hasImages && ! isDynamic ) {
 		return (
 			<View { ...innerBlocksProps }>
 				{ innerBlocksProps.children }
-				{ mediaPlaceholder }
+				<MediaPlaceholder
+					handleUpload={ false }
+					icon={ sharedIcon }
+					labels={ {
+						title: __( 'Gallery' ),
+						instructions: PLACEHOLDER_TEXT,
+					} }
+					onSelect={ updateImages }
+					allowedTypes={ ALLOWED_MEDIA_TYPES }
+					multiple
+					onError={ onUploadError }
+					{ ...mediaPlaceholderProps }
+				>
+					<Button
+						__next40pxDefaultSize
+						variant="secondary"
+						onClick={ enableDynamicMode }
+					>
+						{ __( 'Use images attached to the post' ) }
+					</Button>
+				</MediaPlaceholder>
 			</View>
 		);
 	}
@@ -621,6 +780,64 @@ export default function GalleryEdit( props ) {
 	return (
 		<>
 			<InspectorControls>
+				{ isDynamic && (
+					<ToolsPanel
+						label={ __( 'Source' ) }
+						resetAll={ () =>
+							setAttributes( {
+								dynamicContent: {
+									source: attributes.dynamicContent.source,
+								},
+							} )
+						}
+						dropdownMenuProps={ dropdownMenuProps }
+					>
+						<div className="wp-block-gallery__source-settings">
+							<p className="wp-block-gallery__source-description">
+								{ getSourceDescription(
+									attributes.dynamicContent
+								) }
+							</p>
+							<Button
+								__next40pxDefaultSize
+								variant="secondary"
+								onClick={ convertToStatic }
+							>
+								{ __( 'Convert to individual images' ) }
+							</Button>
+						</div>
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Order by' ) }
+							hasValue={ () =>
+								sourceOrderby !== DEFAULT_ORDERBY ||
+								sourceOrder !== DEFAULT_ORDER
+							}
+							onDeselect={ () =>
+								setSourceOrder( undefined, undefined )
+							}
+						>
+							<OrderControl
+								orderby={ sourceOrderby }
+								order={ sourceOrder }
+								onChange={ ( { orderby, order } ) =>
+									setSourceOrder( orderby, order )
+								}
+							/>
+						</ToolsPanelItem>
+					</ToolsPanel>
+				) }
+				{ ! isDynamic && (
+					<PanelBody title={ __( 'Source' ) }>
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							onClick={ requestEnableDynamicMode }
+						>
+							{ __( 'Use images attached to the post' ) }
+						</Button>
+					</PanelBody>
+				) }
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
@@ -643,12 +860,12 @@ export default function GalleryEdit( props ) {
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
-					{ images.length > 1 && (
+					{ displayedImageCount > 1 && (
 						<ToolsPanelItem
 							isShownByDefault
 							label={ __( 'Columns' ) }
 							hasValue={ () =>
-								!! columns && columns !== images.length
+								!! columns && columns !== displayedImageCount
 							}
 							onDeselect={ () => setColumnsNumber( undefined ) }
 						>
@@ -657,11 +874,16 @@ export default function GalleryEdit( props ) {
 								value={
 									columns
 										? columns
-										: defaultColumnsNumber( images.length )
+										: defaultColumnsNumber(
+												displayedImageCount
+										  )
 								}
 								onChange={ setColumnsNumber }
 								min={ 1 }
-								max={ Math.min( MAX_COLUMNS, images.length ) }
+								max={ Math.min(
+									MAX_COLUMNS,
+									displayedImageCount
+								) }
 								required
 								__next40pxDefaultSize
 							/>
@@ -828,7 +1050,7 @@ export default function GalleryEdit( props ) {
 				</ToolbarDropdownMenu>
 			</BlockControls>
 			<>
-				{ ! multiGallerySelection && (
+				{ ! multiGallerySelection && ! isDynamic && (
 					<BlockControls group="other">
 						<MediaReplaceFlow
 							allowedTypes={ ALLOWED_MEDIA_TYPES }
@@ -844,20 +1066,64 @@ export default function GalleryEdit( props ) {
 						/>
 					</BlockControls>
 				) }
+				{ isDynamic && (
+					<BlockControls group="other">
+						<ToolbarButton onClick={ convertToStatic }>
+							{ __( 'Edit images' ) }
+						</ToolbarButton>
+					</BlockControls>
+				) }
 				<GapStyles
 					blockGap={ attributes.style?.spacing?.blockGap }
 					clientId={ clientId }
 				/>
 			</>
-			<Gallery
-				{ ...props }
-				isContentLocked={ isContentLocked }
-				images={ images }
-				mediaPlaceholder={ ! hasImages ? mediaPlaceholder : undefined }
-				blockProps={ innerBlocksProps }
-				insertBlocksAfter={ insertBlocksAfter }
-				multiGallerySelection={ multiGallerySelection }
-			/>
+			{ isDynamic ? (
+				<>
+					<DynamicGalleryPreview
+						imageBlocks={ dynamicImageBlocks }
+						galleryContext={ galleryContext }
+						blockProps={ blockProps }
+						isResolving={ isResolvingDynamic }
+					/>
+					{ /*
+					 * Dynamic mode renders a preview instead of real inner
+					 * blocks, but the `listView` inner-blocks option only syncs
+					 * to block list settings while the inner blocks are
+					 * mounted. Keep them mounted so the List View opt-out still
+					 * applies; with no inner blocks and no appender this renders
+					 * no output of its own.
+					 */ }
+					{ innerBlocksProps.children }
+				</>
+			) : (
+				<Gallery
+					{ ...props }
+					isContentLocked={ isContentLocked }
+					images={ images }
+					mediaPlaceholder={
+						! hasImages ? mediaPlaceholder : undefined
+					}
+					blockProps={ innerBlocksProps }
+					insertBlocksAfter={ insertBlocksAfter }
+					multiGallerySelection={ multiGallerySelection }
+				/>
+			) }
+			{ isConfirmingDynamic && (
+				<ConfirmDialog
+					isOpen
+					title={ __( 'Use images attached to the post?' ) }
+					__experimentalHideHeader={ false }
+					confirmButtonText={ __( 'Use attached images' ) }
+					onConfirm={ enableDynamicMode }
+					onCancel={ () => setIsConfirmingDynamic( false ) }
+					size="medium"
+				>
+					{ __(
+						'The images in this gallery will be replaced, but will remain in the media library.'
+					) }
+				</ConfirmDialog>
+			) }
 		</>
 	);
 }

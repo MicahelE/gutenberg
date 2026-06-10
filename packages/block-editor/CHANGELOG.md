@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add a `listView` option to `useInnerBlocksProps` so a block instance can opt out of List View block support in the editor. ([#78932](https://github.com/WordPress/gutenberg/pull/78932))
+
 ## 15.21.0 (2026-06-10)
 
 ### Code Quality

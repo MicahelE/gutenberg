@@ -60,6 +60,10 @@ function useShallowMemo( value ) {
  * @param {string}               orientation                The direction in which the block
  *                                                          should face.
  * @param {Object}               layout                     The layout object for the block container.
+ * @param {?boolean}             listView                   Whether the block's inner blocks
+ *                                                          participate in the List View. Defaults
+ *                                                          to the block type's `listView` support;
+ *                                                          pass `false` to opt this instance out.
  */
 export default function useNestedSettingsUpdate(
 	clientId,
@@ -73,7 +77,8 @@ export default function useNestedSettingsUpdate(
 	templateLock,
 	captureToolbars,
 	orientation,
-	layout
+	layout,
+	listView
 ) {
 	// Instead of adding a useSelect mapping here, please add to the useSelect
 	// mapping in InnerBlocks! Every subscription impacts performance.
@@ -106,6 +111,12 @@ export default function useNestedSettingsUpdate(
 		// are defined.
 		if ( captureToolbars !== undefined ) {
 			newSettings.__experimentalCaptureToolbars = captureToolbars;
+		}
+
+		// Participation in the List View defaults to the block type's `listView`
+		// support, so only record an override when one is explicitly provided.
+		if ( listView !== undefined ) {
+			newSettings.listView = listView;
 		}
 
 		// Orientation depends on layout,
@@ -184,6 +195,7 @@ export default function useNestedSettingsUpdate(
 		captureToolbars,
 		orientation,
 		layout,
+		listView,
 		registry,
 	] );
 }

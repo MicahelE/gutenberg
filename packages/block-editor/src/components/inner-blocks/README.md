@@ -76,6 +76,12 @@ The previous code block restricts all blocks, so only child blocks explicitly re
 
 If `allowedBlocks` is set to `true`, all blocks are allowed. `false` means no blocks are allowed.
 
+### `listView`
+
+-   **Type:** `Boolean|undefined`
+
+Whether this block's inner blocks participate in the List View. When left unspecified, participation defaults to the block type's `listView` support. Pass `false` to opt this instance out — for example, a block that switches to a mode with no real inner blocks to navigate, so its List View panel would otherwise be empty.
+
 ### `orientation`
 
 -   **Type:** `"horizontal"|"vertical"|undefined`

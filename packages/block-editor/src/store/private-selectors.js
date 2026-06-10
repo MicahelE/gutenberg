@@ -21,6 +21,7 @@ import {
 	getClientIdsWithDescendants,
 	getBlockRootClientId,
 	getBlockAttributes,
+	getBlockListSettings,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -1075,6 +1076,36 @@ export function isListViewPanelOpened( state, clientId ) {
  */
 export function getListViewExpandRevision( state ) {
 	return state.listViewExpandRevision || 0;
+}
+
+/**
+ * Returns whether a block instance participates in List View-specific UI for
+ * its inner blocks.
+ *
+ * Intentionally private: this is the derived participation logic (block type
+ * `listView` support, the `core/navigation` special case, and the per-instance
+ * override) shared by the List View consumers. The public surface for opting an
+ * instance out is the `listView` option of `useInnerBlocksProps`; keeping the
+ * read internal lets this computation evolve without a back-compat commitment.
+ *
+ * @param {Object} state    Global application state.
+ * @param {string} clientId Client ID of the block.
+ *
+ * @return {boolean} Whether the block participates in List View-specific UI.
+ */
+export function hasBlockListViewSupport( state, clientId ) {
+	const blockName = getBlockName( state, clientId );
+	const hasTypeSupport =
+		blockName === 'core/navigation' ||
+		hasBlockSupport( blockName, 'listView' );
+
+	// A per-instance override (set via the `listView` inner-blocks option) can
+	// only turn participation off; absent an override, fall back to the type
+	// support.
+	return (
+		hasTypeSupport &&
+		getBlockListSettings( state, clientId )?.listView !== false
+	);
 }
 
 /**
