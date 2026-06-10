@@ -738,6 +738,11 @@ export default function GalleryEdit( props ) {
 		directInsert: true,
 		orientation: 'horizontal',
 		renderAppender: false,
+		// In dynamic mode the inner blocks are managed by the source, so lock
+		// the container: this prevents inserting or dragging blocks into it
+		// (e.g. from the main List View sidebar) via the standard
+		// `getTemplateLock` -> `canInsertBlockType` path.
+		templateLock: isDynamic ? 'all' : undefined,
 		// In dynamic mode the gallery has no real inner blocks to navigate
 		// (it renders a preview of the query result), so opt the instance out
 		// of the List View.
