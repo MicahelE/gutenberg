@@ -14,6 +14,13 @@ export const DEFAULT_ORDERBY = 'date';
 export const DEFAULT_ORDER = 'desc';
 
 /**
+ * Upper bound on the number of images a dynamic source resolves, so the editor
+ * query and the server render stay bounded. Kept in sync with the
+ * `posts_per_page` cap in `block_core_gallery_resolve_dynamic_source()`.
+ */
+const MAX_IMAGES = 100;
+
+/**
  * Maps a gallery's `dynamicContent` attribute to a query for the `attachment`
  * entity (i.e. `/wp/v2/media` collection params), used to resolve the source to
  * a list of media in the editor.
@@ -44,7 +51,7 @@ export function getSourceQuery( dynamicContent, { postId } ) {
 			}
 			return {
 				parent: postId,
-				per_page: -1,
+				per_page: MAX_IMAGES,
 				// The gallery only accepts images, so constrain the source to
 				// image media (matching the server resolver). This keeps the
 				// editor preview in step with the rendered output for posts
@@ -62,25 +69,8 @@ export function getSourceQuery( dynamicContent, { postId } ) {
 }
 
 /**
- * Returns a short, human-readable label describing a `dynamicContent`, for
- * display in the editor.
- *
- * @param {Object} dynamicContent The gallery's `dynamicContent` attribute.
- * @return {string} A translated label.
- */
-export function getSourceLabel( dynamicContent ) {
-	switch ( dynamicContent?.source ) {
-		case 'core/attached-media':
-			return __( 'Images attached to the post' );
-	}
-
-	return __( 'Dynamic images' );
-}
-
-/**
  * Returns a sentence describing a `dynamicContent`, for use as help text beneath
- * the Source controls. Unlike `getSourceLabel` (a short label for menus/options)
- * this reads as a complete sentence, ending with a period.
+ * the Source controls.
  *
  * @param {Object} dynamicContent The gallery's `dynamicContent` attribute.
  * @return {string} A translated description.

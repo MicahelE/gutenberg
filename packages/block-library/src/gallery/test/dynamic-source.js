@@ -1,7 +1,7 @@
 /**
  * Internal dependencies
  */
-import { getSourceQuery, getSourceLabel } from '../dynamic-source';
+import { getSourceQuery } from '../dynamic-source';
 
 describe( 'getSourceQuery', () => {
 	it( 'resolves the core/attached-media anchor to the REST `parent` param with default ordering', () => {
@@ -9,7 +9,7 @@ describe( 'getSourceQuery', () => {
 			getSourceQuery( { source: 'core/attached-media' }, { postId: 42 } )
 		).toEqual( {
 			parent: 42,
-			per_page: -1,
+			per_page: 100,
 			media_type: 'image',
 			orderby: 'date',
 			order: 'desc',
@@ -27,7 +27,7 @@ describe( 'getSourceQuery', () => {
 			)
 		).toEqual( {
 			parent: 7,
-			per_page: -1,
+			per_page: 100,
 			media_type: 'image',
 			orderby: 'title',
 			order: 'asc',
@@ -42,7 +42,7 @@ describe( 'getSourceQuery', () => {
 			)
 		).toEqual( {
 			parent: 7,
-			per_page: -1,
+			per_page: 100,
 			media_type: 'image',
 			orderby: 'date',
 			order: 'desc',
@@ -66,19 +66,5 @@ describe( 'getSourceQuery', () => {
 
 	it( 'returns null for an empty/absent source', () => {
 		expect( getSourceQuery( undefined, { postId: 1 } ) ).toBeNull();
-	} );
-} );
-
-describe( 'getSourceLabel', () => {
-	it( 'labels the core/attached-media source', () => {
-		expect( getSourceLabel( { source: 'core/attached-media' } ) ).toBe(
-			'Images attached to the post'
-		);
-	} );
-
-	it( 'falls back to a generic label for unknown sources', () => {
-		expect( getSourceLabel( { source: 'whatever' } ) ).toBe(
-			'Dynamic images'
-		);
 	} );
 } );

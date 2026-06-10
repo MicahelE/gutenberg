@@ -100,7 +100,9 @@ function block_core_gallery_resolve_dynamic_source( $source, $block ) {
 					'post_mime_type' => 'image',
 					'orderby'        => $orderby,
 					'order'          => $order,
-					'posts_per_page' => -1,
+					// Bounded to match the editor query's `per_page` cap (see
+					// `MAX_IMAGES` in `dynamic-source.js`).
+					'posts_per_page' => 100,
 					'fields'         => 'ids',
 					'no_found_rows'  => true,
 				)
