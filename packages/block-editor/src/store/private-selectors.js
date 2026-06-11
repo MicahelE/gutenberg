@@ -21,7 +21,6 @@ import {
 	getClientIdsWithDescendants,
 	getBlockRootClientId,
 	getBlockAttributes,
-	getBlockListSettings,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -1083,10 +1082,11 @@ export function getListViewExpandRevision( state ) {
  * its inner blocks.
  *
  * Intentionally private: this is the derived participation logic (block type
- * `listView` support, the `core/navigation` special case, and the per-instance
- * override) shared by the List View consumers. The public surface for opting an
- * instance out is the `listView` option of `useInnerBlocksProps`; keeping the
- * read internal lets this computation evolve without a back-compat commitment.
+ * `listView` support, the `core/navigation` special case, and the
+ * "managed inner blocks" inference) shared by the List View consumers. A block
+ * opts out implicitly by entering a managed state — `templateLock: 'all'` with
+ * no inner blocks — so there is no dedicated public flag. Keeping the read
+ * internal lets this computation evolve without a back-compat commitment.
  *
  * @param {Object} state    Global application state.
  * @param {string} clientId Client ID of the block.
@@ -1099,13 +1099,21 @@ export function hasBlockListViewSupport( state, clientId ) {
 		blockName === 'core/navigation' ||
 		hasBlockSupport( blockName, 'listView' );
 
-	// A per-instance override (set via the `listView` inner-blocks option) can
-	// only turn participation off; absent an override, fall back to the type
-	// support.
-	return (
-		hasTypeSupport &&
-		getBlockListSettings( state, clientId )?.listView !== false
-	);
+	if ( ! hasTypeSupport ) {
+		return false;
+	}
+
+	// A block whose inner blocks are fully managed — the template is locked
+	// (`templateLock: 'all'`) and there are currently no inner blocks — has
+	// nothing to select or navigate, so it doesn't participate in the List
+	// View. This lets blocks that enter a "managed inner blocks" mode (e.g. a
+	// gallery resolving its images dynamically) opt out without a dedicated
+	// flag.
+	const hasManagedInnerBlocks =
+		getTemplateLock( state, clientId ) === 'all' &&
+		getBlockOrder( state, clientId ).length === 0;
+
+	return ! hasManagedInnerBlocks;
 }
 
 /**

@@ -220,8 +220,8 @@ function GalleryImagesPreview( { imageBlocks, blockProps } ) {
  * - a non-editable preview of the resolved media (or a placeholder while
  *   resolving / when nothing is found), with the gallery's provided context so
  *   the previewed images inherit gallery-wide settings;
- * - the (empty) inner blocks kept mounted so the `listView` opt-out keeps
- *   syncing to block list settings.
+ * - the (empty) inner blocks kept mounted so the container's `templateLock`
+ *   keeps syncing to block list settings.
  *
  * @param {Object} props
  * @param {Object} props.dynamic          The `useDynamicGallery` result.
@@ -273,9 +273,10 @@ export function GalleryDynamicView( {
 			) }
 			{ /*
 			 * Dynamic mode renders a preview instead of real inner blocks, but
-			 * the `listView` inner-blocks option only syncs to block list
-			 * settings while the inner blocks are mounted. Keep them mounted so
-			 * the List View opt-out still applies; with no inner blocks and no
+			 * the `templateLock` inner-blocks option only syncs to block list
+			 * settings while the inner blocks are mounted — and that lock is what
+			 * blocks insertion and (being locked + empty) hides the List View.
+			 * Keep them mounted so both still apply; with no inner blocks and no
 			 * appender this renders no output of its own.
 			 */ }
 			{ innerBlocksProps.children }

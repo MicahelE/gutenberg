@@ -80,11 +80,17 @@ describe( 'private selectors', () => {
 		const blockWithListViewSupport = 'core/test-list-view-support';
 		const blockWithoutListViewSupport = 'core/test-no-list-view-support';
 
-		const createState = ( blockName, blockListSettings = new Map() ) => ( {
+		const createState = (
+			blockName,
+			{ templateLock, innerBlocks = [] } = {}
+		) => ( {
 			blocks: {
 				byClientId: new Map( [ [ 'client-1', { name: blockName } ] ] ),
+				order: new Map( [ [ 'client-1', innerBlocks ] ] ),
 			},
-			blockListSettings,
+			blockListSettings: templateLock
+				? new Map( [ [ 'client-1', { templateLock } ] ] )
+				: new Map(),
 		} );
 
 		beforeAll( () => {
@@ -114,22 +120,29 @@ describe( 'private selectors', () => {
 			expect( hasBlockListViewSupport( state, 'client-1' ) ).toBe( true );
 		} );
 
-		it( 'returns false when the instance disables list view', () => {
-			const state = createState(
-				blockWithListViewSupport,
-				new Map( [ [ 'client-1', { listView: false } ] ] )
-			);
+		it( 'returns false when the inner blocks are managed (locked and empty)', () => {
+			const state = createState( blockWithListViewSupport, {
+				templateLock: 'all',
+			} );
 
 			expect( hasBlockListViewSupport( state, 'client-1' ) ).toBe(
 				false
 			);
 		} );
 
+		it( 'returns true when locked but the block still has inner blocks', () => {
+			const state = createState( blockWithListViewSupport, {
+				templateLock: 'all',
+				innerBlocks: [ 'child-1' ],
+			} );
+
+			expect( hasBlockListViewSupport( state, 'client-1' ) ).toBe( true );
+		} );
+
 		it( 'does not grant list view support to unsupported block types', () => {
-			const state = createState(
-				blockWithoutListViewSupport,
-				new Map( [ [ 'client-1', { listView: false } ] ] )
-			);
+			const state = createState( blockWithoutListViewSupport, {
+				templateLock: 'all',
+			} );
 
 			expect( hasBlockListViewSupport( state, 'client-1' ) ).toBe(
 				false
