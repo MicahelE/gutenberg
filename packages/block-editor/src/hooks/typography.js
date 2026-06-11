@@ -2,7 +2,7 @@
  * WordPress dependencies
  */
 import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
-import { useMemo, useCallback, Platform } from '@wordpress/element';
+import { useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 
@@ -225,7 +225,6 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 	// no text color is set in this panel, or when a block opts out via
 	// `color.enableContrastChecker: false`.
 	const enableContrastChecking =
-		Platform.OS === 'web' &&
 		! isStateSelected &&
 		! value?.color?.gradient &&
 		!! value?.color?.text &&

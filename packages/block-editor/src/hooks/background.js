@@ -8,7 +8,7 @@ import clsx from 'clsx';
  */
 import { getBlockSupport } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
-import { useCallback, Platform } from '@wordpress/element';
+import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 /**
@@ -381,7 +381,6 @@ export function BackgroundImagePanel( {
 	// evaluated), when no background color is set in this panel, or when a block
 	// opts out via `color.enableContrastChecker: false`.
 	const enableContrastChecking =
-		Platform.OS === 'web' &&
 		! isStateSelected &&
 		! styleValue?.color?.gradient &&
 		! styleValue?.background?.gradient &&
