@@ -1,0 +1,27 @@
+@use "@wordpress/base-styles/variables" as *;
+
+/*
+ * Contrast warning notices rendered within block support panels.
+ * The notice spans the full width of the panel's grid layout.
+ */
+.background-block-support-panel,
+.color-block-support-panel,
+.elements-block-support-panel,
+.typography-block-support-panel {
+	.block-editor-contrast-checker {
+		grid-column: 1 / -1;
+	}
+}
+
+/*
+ * These panels remove their inner wrapper's row gap, so spacing above
+ * the notice is restored with a top margin. The typography panel keeps
+ * its row gap and is excluded to avoid doubling the spacing.
+ */
+.background-block-support-panel,
+.color-block-support-panel,
+.elements-block-support-panel {
+	.block-editor-contrast-checker {
+		margin-top: $grid-unit-20;
+	}
+}
