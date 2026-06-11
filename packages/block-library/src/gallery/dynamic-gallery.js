@@ -17,6 +17,7 @@ import {
 import {
 	BlockContextProvider,
 	BlockControls,
+	useBlockEditingMode,
 	__experimentalUseBlockPreview as useBlockPreview,
 } from '@wordpress/block-editor';
 import { View } from '@wordpress/primitives';
@@ -240,13 +241,22 @@ export function GalleryDynamicView( {
 		convertToStatic,
 	} = dynamic;
 
+	// Converting to a static gallery materializes editable inner blocks, which
+	// is a structural change. Only offer it when the block is fully editable:
+	// under a content lock (e.g. inside a `contentOnly` group) the editing mode
+	// is `'contentOnly'`/`'disabled'`, where structural toolbar controls are
+	// hidden and the conversion shouldn't be possible.
+	const blockEditingMode = useBlockEditingMode();
+
 	return (
 		<>
-			<BlockControls group="other">
-				<ToolbarButton onClick={ convertToStatic }>
-					{ __( 'Edit images' ) }
-				</ToolbarButton>
-			</BlockControls>
+			{ blockEditingMode === 'default' && (
+				<BlockControls group="other">
+					<ToolbarButton onClick={ convertToStatic }>
+						{ __( 'Edit images' ) }
+					</ToolbarButton>
+				</BlockControls>
+			) }
 			{ dynamicImageBlocks.length ? (
 				<BlockContextProvider value={ galleryContext }>
 					<GalleryImagesPreview
