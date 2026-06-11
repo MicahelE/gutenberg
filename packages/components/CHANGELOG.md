@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   `Autocomplete`: subscribe the keyboard listener through the rich text selection owner, so it also handles events targeting a focused editing host ([#79105](https://github.com/WordPress/gutenberg/pull/79105)).
+
 ## 35.0.0 (2026-06-10)
 
 ### Breaking Changes
