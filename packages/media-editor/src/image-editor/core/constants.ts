@@ -8,7 +8,18 @@ import { __ } from '@wordpress/i18n';
  */
 import type { NormalizedRect, Flip, CropperState } from './types';
 
+/**
+ * Default/resting zoom. A full, unrotated crop needs at least 1x to cover the
+ * crop area, but smaller/fine-rotated crops can be valid below 1x — the true
+ * floor for those comes from `getMinZoom`.
+ */
 export const MIN_ZOOM = 1;
+/**
+ * Safety floor for coverage-aware zoom. Degenerate crops can have a geometric
+ * coverage minimum of 0, but camera and inverse-matrix math need a stable,
+ * positive scale.
+ */
+export const ABSOLUTE_MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 10;
 
 /**
@@ -18,6 +29,17 @@ export const MAX_ZOOM = 10;
  * floor globally.
  */
 export const MIN_CROP_PIXELS = 24;
+
+/**
+ * Minimum on-screen crop rect dimension in CSS pixels. The source-pixel
+ * floor (`MIN_CROP_PIXELS`) keeps crops from going sub-pixel, but on a large
+ * image fit into a small canvas it can render only a few CSS pixels wide —
+ * too small to grab the resize handles. This floor keeps the crop operable
+ * regardless of display scale; it binds when zoomed out and yields to the
+ * source-pixel floor once the image is shown large enough. Sized to one
+ * handle touch target (`$handle-touch-target-size` in `cropper.scss`).
+ */
+export const MIN_CROP_SCREEN_PX = 44;
 
 /**
  * Wheel zoom sensitivity. A deltaY of 100 changes zoom by 0.25.
