@@ -4,6 +4,7 @@
 import { getBlockSupport } from '@wordpress/blocks';
 import { useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -16,6 +17,7 @@ import {
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
 import { COLOR_SUPPORT_KEY } from './color';
+import BlockColorContrastChecker from './contrast-checker';
 import {
 	getStyleForState,
 	isDefaultBlockStyleState,
@@ -101,6 +103,21 @@ export function ElementsEdit( {
 
 	const Wrapper = asWrapper || ElementsInspectorControl;
 
+	// Contrast checking is enabled by default. It is disabled when editing a
+	// block style state, when no link color is set in this panel, or when a
+	// block opts out via `color.enableContrastChecker: false`. Text and
+	// background color failures are reported by the Typography and Background
+	// panels, which own those selections.
+	const enableContrastChecking =
+		! isStateSelected &&
+		!! value?.elements?.link?.color?.text &&
+		settings?.color?.link &&
+		false !==
+			getBlockSupport( name, [
+				COLOR_SUPPORT_KEY,
+				'enableContrastChecker',
+			] );
+
 	return (
 		<StylesColorPanel
 			as={ Wrapper }
@@ -110,6 +127,20 @@ export function ElementsEdit( {
 			onChange={ onChange }
 			defaultControls={ defaultControls }
 			label={ label }
+			contrastCheckerNotice={
+				enableContrastChecking && (
+					<BlockColorContrastChecker
+						clientId={ clientId }
+						name={ name }
+						// Text color failures are reported by the Typography
+						// panel, which owns the text color selection.
+						checkTextColor={ false }
+						messageOverride={ __(
+							'This link color has poor contrast against the background. Consider increasing contrast.'
+						) }
+					/>
+				)
+			}
 		/>
 	);
 }

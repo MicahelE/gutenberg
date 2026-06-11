@@ -84,6 +84,8 @@ export default function BlockColorContrastChecker( {
 	clientId,
 	name,
 	messageOverride,
+	checkTextColor = true,
+	checkLinkColor = true,
 } ) {
 	const blockEl = useBlockElement( clientId );
 	const [ colors, setColors ] = useReducer( reducer, {} );
@@ -138,8 +140,8 @@ export default function BlockColorContrastChecker( {
 	return (
 		<ContrastChecker
 			backgroundColor={ colors.backgroundColor }
-			textColor={ colors.textColor }
-			linkColor={ colors.linkColor }
+			textColor={ checkTextColor ? colors.textColor : undefined }
+			linkColor={ checkLinkColor ? colors.linkColor : undefined }
 			messageOverride={ messageOverride }
 			enableAlphaChecker
 		/>

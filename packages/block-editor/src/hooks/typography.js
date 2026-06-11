@@ -244,6 +244,9 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 					<BlockColorContrastChecker
 						clientId={ clientId }
 						name={ name }
+						// Link color failures are reported by the Elements
+						// panel, which owns the link color selection.
+						checkLinkColor={ false }
 						messageOverride={ __(
 							'This color has poor contrast against the background. Consider increasing contrast.'
 						) }

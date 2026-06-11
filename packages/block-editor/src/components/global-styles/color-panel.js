@@ -2,7 +2,7 @@
  * WordPress dependencies
  */
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
-import { useCallback, useMemo } from '@wordpress/element';
+import { Fragment, useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { getValueFromVariable } from '@wordpress/global-styles-engine';
 
@@ -141,6 +141,7 @@ export default function ColorPanel( {
 	defaultControls = DEFAULT_CONTROLS,
 	label,
 	children,
+	contrastCheckerNotice,
 } ) {
 	const colors = useColorsPerOrigin( settings );
 	const gradients = useGradientsPerOrigin( settings );
@@ -480,17 +481,20 @@ export default function ColorPanel( {
 			{ items.map( ( item ) => {
 				const { key, ...restItem } = item;
 				return (
-					<ColorGradientDropdownItem
-						key={ key }
-						{ ...restItem }
-						colorGradientControlSettings={ {
-							colors,
-							disableCustomColors: ! areCustomSolidsEnabled,
-							gradients,
-							disableCustomGradients: ! areCustomGradientsEnabled,
-						} }
-						panelId={ panelId }
-					/>
+					<Fragment key={ key }>
+						<ColorGradientDropdownItem
+							{ ...restItem }
+							colorGradientControlSettings={ {
+								colors,
+								disableCustomColors: ! areCustomSolidsEnabled,
+								gradients,
+								disableCustomGradients:
+									! areCustomGradientsEnabled,
+							} }
+							panelId={ panelId }
+						/>
+						{ key === 'link' && contrastCheckerNotice }
+					</Fragment>
 				);
 			} ) }
 			{ children }
