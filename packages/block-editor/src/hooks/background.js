@@ -17,7 +17,7 @@ import { __ } from '@wordpress/i18n';
 import InspectorControls from '../components/inspector-controls';
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
-import BlockColorContrastChecker from './contrast-checker';
+import useBlockColorContrastWarning from './contrast-checker';
 import {
 	default as StylesBackgroundPanel,
 	useHasBackgroundPanel,
@@ -219,6 +219,56 @@ export function BackgroundImagePanel( {
 		colorSupport && colorSupport.background !== false;
 	const hasColorGradientSupport = !! colorSupport?.gradients;
 
+	const isStateSelected = ! isDefaultBlockStyleState( selectedState );
+
+	// Fold the backgroundColor / gradient attribute slugs back into the style
+	// object the panel consumes, so preset selections round-trip correctly.
+	// When background.gradient is supported but not yet explicitly set, fall
+	// back to color.gradient for display. Any write from this panel migrates
+	// the value to background.gradient and clears color.gradient atomically.
+	const styleValue = {
+		...style,
+		color: {
+			...style?.color,
+			background: backgroundColor
+				? 'var:preset|color|' + backgroundColor
+				: style?.color?.background,
+			gradient:
+				! backgroundGradientSupported && gradient
+					? 'var:preset|gradient|' + gradient
+					: style?.color?.gradient,
+		},
+		...( backgroundGradientSupported && {
+			background: {
+				...style?.background,
+				gradient: gradient
+					? 'var:preset|gradient|' + gradient
+					: style?.background?.gradient ?? style?.color?.gradient,
+			},
+		} ),
+	};
+
+	// Contrast checking is enabled by default. It is disabled when editing a
+	// block style state, while a gradient is set (gradients can't be reliably
+	// evaluated), when no background color is set in this panel, or when a block
+	// opts out via `color.enableContrastChecker: false`.
+	const enableContrastChecking =
+		! isStateSelected &&
+		! styleValue?.color?.gradient &&
+		! styleValue?.background?.gradient &&
+		!! styleValue?.color?.background &&
+		( settings?.color?.text || settings?.color?.link ) &&
+		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
+
+	const contrastWarning = useBlockColorContrastWarning( {
+		clientId,
+		name,
+		enabled: !! enableContrastChecking,
+		messageOverride: __(
+			'This color combination has poor contrast. Consider increasing contrast between background and foreground.'
+		),
+	} );
+
 	if (
 		! useHasBackgroundPanel( settings ) ||
 		( ! hasBackgroundSupport( name ) &&
@@ -227,8 +277,6 @@ export function BackgroundImagePanel( {
 	) {
 		return null;
 	}
-
-	const isStateSelected = ! isDefaultBlockStyleState( selectedState );
 
 	const onChange = ( newStyle ) => {
 		if ( isStateSelected ) {
@@ -320,33 +368,6 @@ export function BackgroundImagePanel( {
 		setAttributes( newAttributes );
 	};
 
-	// Fold the backgroundColor / gradient attribute slugs back into the style
-	// object the panel consumes, so preset selections round-trip correctly.
-	// When background.gradient is supported but not yet explicitly set, fall
-	// back to color.gradient for display. Any write from this panel migrates
-	// the value to background.gradient and clears color.gradient atomically.
-	const styleValue = {
-		...style,
-		color: {
-			...style?.color,
-			background: backgroundColor
-				? 'var:preset|color|' + backgroundColor
-				: style?.color?.background,
-			gradient:
-				! backgroundGradientSupported && gradient
-					? 'var:preset|gradient|' + gradient
-					: style?.color?.gradient,
-		},
-		...( backgroundGradientSupported && {
-			background: {
-				...style?.background,
-				gradient: gradient
-					? 'var:preset|gradient|' + gradient
-					: style?.background?.gradient ?? style?.color?.gradient,
-			},
-		} ),
-	};
-
 	const updatedSettings = {
 		...settings,
 		background: {
@@ -376,18 +397,6 @@ export function BackgroundImagePanel( {
 			colorDefaultControls?.background,
 	};
 
-	// Contrast checking is enabled by default. It is disabled when editing a
-	// block style state, while a gradient is set (gradients can't be reliably
-	// evaluated), when no background color is set in this panel, or when a block
-	// opts out via `color.enableContrastChecker: false`.
-	const enableContrastChecking =
-		! isStateSelected &&
-		! styleValue?.color?.gradient &&
-		! styleValue?.background?.gradient &&
-		!! styleValue?.color?.background &&
-		( settings?.color?.text || settings?.color?.link ) &&
-		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
-
 	return (
 		<StylesBackgroundPanel
 			inheritedValue={ inheritedValue }
@@ -402,17 +411,7 @@ export function BackgroundImagePanel( {
 					? getStyleForState( style, selectedState )
 					: styleValue
 			}
-			contrastCheckerNotice={
-				enableContrastChecking && (
-					<BlockColorContrastChecker
-						clientId={ clientId }
-						name={ name }
-						messageOverride={ __(
-							'This color combination has poor contrast. Consider increasing contrast between background and foreground.'
-						) }
-					/>
-				)
-			}
+			contrastWarning={ contrastWarning }
 		/>
 	);
 }

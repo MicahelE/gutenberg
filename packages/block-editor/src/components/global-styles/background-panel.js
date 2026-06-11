@@ -168,7 +168,7 @@ export default function BackgroundImagePanel( {
 	defaultControls = DEFAULT_CONTROLS,
 	defaultValues = {},
 	headerLabel = __( 'Background' ),
-	contrastCheckerNotice,
+	contrastWarning,
 } ) {
 	const colors = useColorsPerOrigin( settings );
 	const gradients = useGradientsPerOrigin( settings );
@@ -376,6 +376,7 @@ export default function BackgroundImagePanel( {
 					resetValue={ resetBackgroundColor }
 					isShownByDefault={ defaultControls.backgroundColor }
 					indicators={ [ userBackgroundColor ?? backgroundColor ] }
+					contrastWarning={ contrastWarning }
 					tabs={ [
 						{
 							key: 'background',
@@ -451,7 +452,6 @@ export default function BackgroundImagePanel( {
 					panelId={ panelId }
 				/>
 			) }
-			{ contrastCheckerNotice }
 		</Wrapper>
 	);
 }

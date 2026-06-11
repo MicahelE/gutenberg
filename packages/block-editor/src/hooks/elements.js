@@ -17,7 +17,7 @@ import {
 import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
 import { COLOR_SUPPORT_KEY } from './color';
-import BlockColorContrastChecker from './contrast-checker';
+import useBlockColorContrastWarning from './contrast-checker';
 import {
 	getStyleForState,
 	isDefaultBlockStyleState,
@@ -90,19 +90,6 @@ export function ElementsEdit( {
 				setAttributes( { style: cleanEmptyObject( newStyle ) } );
 		  };
 
-	if ( ! isEnabled ) {
-		return null;
-	}
-
-	defaultControls = defaultControls
-		? defaultControls
-		: getBlockSupport( name, [
-				COLOR_SUPPORT_KEY,
-				'__experimentalDefaultControls',
-		  ] );
-
-	const Wrapper = asWrapper || ElementsInspectorControl;
-
 	// Contrast checking is enabled by default. It is disabled when editing a
 	// block style state, when no link color is set in this panel, or when a
 	// block opts out via `color.enableContrastChecker: false`. Text and
@@ -118,6 +105,31 @@ export function ElementsEdit( {
 				'enableContrastChecker',
 			] );
 
+	const contrastWarning = useBlockColorContrastWarning( {
+		clientId,
+		name,
+		enabled: !! enableContrastChecking,
+		// Text color failures are reported by the Typography panel, which
+		// owns the text color selection.
+		checkTextColor: false,
+		messageOverride: __(
+			'This link color has poor contrast against the background. Consider increasing contrast.'
+		),
+	} );
+
+	if ( ! isEnabled ) {
+		return null;
+	}
+
+	defaultControls = defaultControls
+		? defaultControls
+		: getBlockSupport( name, [
+				COLOR_SUPPORT_KEY,
+				'__experimentalDefaultControls',
+		  ] );
+
+	const Wrapper = asWrapper || ElementsInspectorControl;
+
 	return (
 		<StylesColorPanel
 			as={ Wrapper }
@@ -127,20 +139,7 @@ export function ElementsEdit( {
 			onChange={ onChange }
 			defaultControls={ defaultControls }
 			label={ label }
-			contrastCheckerNotice={
-				enableContrastChecking && (
-					<BlockColorContrastChecker
-						clientId={ clientId }
-						name={ name }
-						// Text color failures are reported by the Typography
-						// panel, which owns the text color selection.
-						checkTextColor={ false }
-						messageOverride={ __(
-							'This link color has poor contrast against the background. Consider increasing contrast.'
-						) }
-					/>
-				)
-			}
+			contrastWarning={ contrastWarning }
 		/>
 	);
 }

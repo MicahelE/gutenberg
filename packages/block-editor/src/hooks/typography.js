@@ -28,7 +28,7 @@ import {
 	setStyleForState,
 	useBlockStyleState,
 } from './block-style-state';
-import BlockColorContrastChecker from './contrast-checker';
+import useBlockColorContrastWarning from './contrast-checker';
 
 function omit( object, keys ) {
 	return Object.fromEntries(
@@ -203,6 +203,28 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 				setAttributes( newAttributes );
 		  };
 
+	// Contrast checking is enabled by default. It is disabled when editing a
+	// block style state, for gradients (which can't be reliably evaluated), when
+	// no text color is set in this panel, or when a block opts out via
+	// `color.enableContrastChecker: false`. Link color failures are reported by
+	// the Elements panel, which owns the link color selection.
+	const enableContrastChecking =
+		! isStateSelected &&
+		! value?.color?.gradient &&
+		!! value?.color?.text &&
+		( settings?.color?.text || settings?.color?.link ) &&
+		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
+
+	const contrastWarning = useBlockColorContrastWarning( {
+		clientId,
+		name,
+		enabled: !! enableContrastChecking,
+		checkLinkColor: false,
+		messageOverride: __(
+			'This color has poor contrast against the background. Consider increasing contrast.'
+		),
+	} );
+
 	if ( ! isEnabled ) {
 		return null;
 	}
@@ -220,17 +242,6 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 		textColor: colorDefaultControls?.text,
 	};
 
-	// Contrast checking is enabled by default. It is disabled when editing a
-	// block style state, for gradients (which can't be reliably evaluated), when
-	// no text color is set in this panel, or when a block opts out via
-	// `color.enableContrastChecker: false`.
-	const enableContrastChecking =
-		! isStateSelected &&
-		! value?.color?.gradient &&
-		!! value?.color?.text &&
-		( settings?.color?.text || settings?.color?.link ) &&
-		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
-
 	return (
 		<StylesTypographyPanel
 			as={ TypographyInspectorControl }
@@ -239,20 +250,7 @@ export function TypographyPanel( { clientId, name, setAttributes, settings } ) {
 			value={ value }
 			onChange={ onChange }
 			defaultControls={ defaultControls }
-			contrastCheckerNotice={
-				enableContrastChecking && (
-					<BlockColorContrastChecker
-						clientId={ clientId }
-						name={ name }
-						// Link color failures are reported by the Elements
-						// panel, which owns the link color selection.
-						checkLinkColor={ false }
-						messageOverride={ __(
-							'This color has poor contrast against the background. Consider increasing contrast.'
-						) }
-					/>
-				)
-			}
+			contrastWarning={ contrastWarning }
 		/>
 	);
 }
