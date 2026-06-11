@@ -657,11 +657,17 @@ export default function GalleryEdit( props ) {
 		orientation: 'horizontal',
 		renderAppender: false,
 		// In dynamic mode the inner blocks are managed by the source, so lock
-		// the container with `templateLock: 'all'`. This prevents inserting or
-		// dragging blocks into it (via `getTemplateLock` -> `canInsertBlockType`),
-		// and — because a locked container with no inner blocks has nothing to
-		// navigate — also opts the gallery out of the List View.
+		// the container with `templateLock: 'all'`.
 		templateLock: isDynamic ? 'all' : undefined,
+		// In dynamic mode nothing may be inserted: the images are resolved from
+		// the source, not authored as inner blocks. `allowedBlocks: []` enforces
+		// this in every context — unlike `templateLock`, it isn't relaxed to
+		// `contentOnly` by a content-locked ancestor — so it blocks insertion and
+		// drag-and-drop (via `canInsertBlockType`). It's also what opts the
+		// gallery out of the List View: a block that can't be inserted into and
+		// has no inner blocks has nothing to navigate or add (see
+		// `hasBlockListViewSupport`).
+		allowedBlocks: isDynamic ? EMPTY_ARRAY : undefined,
 	} );
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
