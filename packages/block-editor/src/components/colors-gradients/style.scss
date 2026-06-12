@@ -189,6 +189,13 @@ $swatch-gap: 12px;
 	top: 50%;
 	transform: translateY(-50%);
 	pointer-events: none;
+	// Pin the badge font size to match the badge used in the block
+	// card, rather than letting it inherit or resolve to the toggle
+	// button's 13px font size.
+	&,
+	.components-badge__flex-wrapper {
+		font-size: $font-size-small;
+	}
 }
 
 // Contrast warning notice rendered within the color picker popover,
