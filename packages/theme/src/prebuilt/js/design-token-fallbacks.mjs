@@ -76,7 +76,7 @@ export default {
 	'--wpds-color-foreground-interactive-brand-strong': '#fff',
 	'--wpds-color-foreground-interactive-brand-strong-active': '#fff',
 	'--wpds-color-foreground-interactive-error': '#cc1818',
-	'--wpds-color-foreground-interactive-error-active': '#cc1818',
+	'--wpds-color-foreground-interactive-error-active': '#470000',
 	'--wpds-color-foreground-interactive-error-strong': '#f2efef',
 	'--wpds-color-foreground-interactive-error-strong-active': '#f2efef',
 	'--wpds-color-foreground-interactive-neutral': '#1e1e1e',
