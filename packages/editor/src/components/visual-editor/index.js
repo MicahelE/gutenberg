@@ -185,8 +185,11 @@ function VisualEditor( {
 	}, [] );
 
 	const localRef = useRef();
-	const deviceStyles = useResizeCanvas( deviceType );
-	const [ globalLayoutSettings ] = useSettings( 'layout' );
+	const [ globalLayoutSettings, viewportSettings ] = useSettings(
+		'layout',
+		'viewport'
+	);
+	const deviceStyles = useResizeCanvas( deviceType, viewportSettings );
 
 	// fallbackLayout is used if there is no Post Content,
 	// and for Post Title.

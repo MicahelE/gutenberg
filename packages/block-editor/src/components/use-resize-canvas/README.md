@@ -13,15 +13,19 @@ Note that this is currently experimental, and is available as `__experimentalUse
 The hook returns a style object which can be applied to a container. It is passed the current device type, which can be obtained from `getDeviceType`.
 
 ```jsx
-import { __experimentalUseResizeCanvas as useResizeCanvas } from '@wordpress/block-editor';
+import {
+	__experimentalUseResizeCanvas as useResizeCanvas,
+	useSettings,
+} from '@wordpress/block-editor';
 
 function ResizedContainer() {
 	const deviceType = useSelect( ( select ) => {
 		return select( 'core/editor' ).getDeviceType();
 	}, [] );
-	const inlineStyles = useResizeCanvas( deviceType );
+	const [ viewportSettings ] = useSettings( 'viewport' );
+	const inlineStyles = useResizeCanvas( deviceType, viewportSettings );
 
-	return <div style={ resizeStyles }>Your content</div>;
+	return <div style={ inlineStyles }>Your content</div>;
 }
 ```
 
@@ -35,3 +39,10 @@ The type of device the container is rendered into. Accepted values are: `Mobile`
 
 -   Type: `String`
 -   Required: Yes
+
+### viewportSettings
+
+The optional viewport breakpoint settings used to size the `Mobile` and `Tablet` previews.
+
+-   Type: `Object`
+-   Required: No
