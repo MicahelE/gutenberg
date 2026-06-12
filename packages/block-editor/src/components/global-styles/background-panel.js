@@ -383,10 +383,22 @@ export default function BackgroundImagePanel( {
 							label: __( 'Color' ),
 							inheritedValue:
 								userBackgroundColor ?? backgroundColor,
-							inheritedSlug: extractPresetSlug(
-								inheritedValue?.color?.background,
-								'color'
-							),
+							// Resolve the slug from the same source as the
+							// displayed value (user value first, then the
+							// inherited fallback). For a block instance the
+							// selection lives in `value` while `inheritedValue`
+							// only holds the global styles fallback, so reading
+							// the slug from `inheritedValue` alone would miss it
+							// and two same-hex presets would both appear selected.
+							inheritedSlug:
+								extractPresetSlug(
+									value?.color?.background,
+									'color'
+								) ??
+								extractPresetSlug(
+									inheritedValue?.color?.background,
+									'color'
+								),
 							setValue: setBackgroundColor,
 							userValue: userBackgroundColor,
 						},
