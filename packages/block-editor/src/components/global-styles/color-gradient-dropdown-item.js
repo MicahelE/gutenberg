@@ -19,12 +19,12 @@ import {
 	FlexItem,
 	Dropdown,
 	Button,
-	Icon as WCIcon,
+	Notice,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { reset as resetIcon, caution as cautionIcon } from '@wordpress/icons';
+import { reset as resetIcon } from '@wordpress/icons';
 
 /**
  * Internal dependencies
@@ -153,8 +153,13 @@ function ColorGradientTab( {
 		>
 			{ ! isGradient && contrastWarning && (
 				<div className="block-editor-panel-color-gradient-settings__contrast-notice">
-					<WCIcon icon={ cautionIcon } size={ 16 } />
-					<span>{ contrastWarning }</span>
+					<Notice
+						spokenMessage={ null }
+						status="warning"
+						isDismissible={ false }
+					>
+						{ contrastWarning }
+					</Notice>
 				</div>
 			) }
 		</ColorGradientControl>
