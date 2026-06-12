@@ -252,3 +252,67 @@ CSS;
 
 add_action( 'wp_enqueue_scripts', 'gutenberg_omnibar_user_avatar_styles' );
 add_action( 'admin_enqueue_scripts', 'gutenberg_omnibar_user_avatar_styles' );
+
+/**
+ * Removes the visible "Howdy, username" text from the admin bar my-account
+ * item, leaving the avatar with the display name as screen reader text.
+ *
+ * @param WP_Admin_Bar $wp_admin_bar The WP_Admin_Bar instance.
+ */
+function gutenberg_omnibar_remove_howdy( $wp_admin_bar ) {
+	if (
+		! is_admin_bar_showing() ||
+		! gutenberg_is_experiment_enabled( 'gutenberg-omnibar' )
+	) {
+		return;
+	}
+
+	$node = $wp_admin_bar->get_node( 'my-account' );
+	if ( ! $node ) {
+		return;
+	}
+
+	$display_name = wp_get_current_user()->display_name;
+	/* translators: %s: Current user's display name. */
+	$howdy = sprintf( __( 'Howdy, %s', 'default' ), '<span class="display-name">' . $display_name . '</span>' );
+	if ( ! str_contains( $node->title, $howdy ) ) {
+		return;
+	}
+
+	$wp_admin_bar->add_node(
+		array(
+			'id'    => 'my-account',
+			'title' => str_replace(
+				$howdy,
+				'<span class="screen-reader-text">' . esc_html( $display_name ) . '</span>',
+				$node->title
+			),
+		)
+	);
+}
+
+add_action( 'admin_bar_menu', 'gutenberg_omnibar_remove_howdy', 9992 );
+
+/**
+ * Removes the avatar margin that separated it from the "Howdy" text.
+ */
+function gutenberg_omnibar_remove_howdy_styles() {
+	if (
+		! is_admin_bar_showing() ||
+		! gutenberg_is_experiment_enabled( 'gutenberg-omnibar' )
+	) {
+		return;
+	}
+
+	$css = <<<CSS
+#wpadminbar #wp-admin-bar-my-account.with-avatar > .ab-empty-item img,
+#wpadminbar #wp-admin-bar-my-account.with-avatar > a img {
+	margin-inline-start: 0;
+}
+CSS;
+
+	wp_add_inline_style( 'admin-bar', $css );
+}
+
+add_action( 'wp_enqueue_scripts', 'gutenberg_omnibar_remove_howdy_styles' );
+add_action( 'admin_enqueue_scripts', 'gutenberg_omnibar_remove_howdy_styles' );
