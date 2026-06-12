@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Add unit tests for `ThemeProvider` and `useThemeProviderStyles` ([#79126](https://github.com/WordPress/gutenberg/pull/79126)).
+
 ## 0.15.0 (2026-06-10)
 
 ### New Features
