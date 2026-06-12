@@ -72,7 +72,7 @@ export default {
 	'--wpds-color-foreground-interactive-brand':
 		'var(--wp-admin-theme-color, #3858e9)',
 	'--wpds-color-foreground-interactive-brand-active':
-		'var(--wp-admin-theme-color, #3858e9)',
+		'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 52%, black)',
 	'--wpds-color-foreground-interactive-brand-strong': '#fff',
 	'--wpds-color-foreground-interactive-brand-strong-active': '#fff',
 	'--wpds-color-foreground-interactive-error': '#cc1818',
