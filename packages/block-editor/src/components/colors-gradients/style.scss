@@ -130,6 +130,12 @@ $swatch-gap: 12px;
 		text-overflow: ellipsis;
 		max-width: calc(100% - ($button-size-next-default-40px + $grid-unit-05));
 	}
+
+	// Reserve additional space for the "Low contrast" badge displayed
+	// alongside the reset button when a contrast warning is active.
+	> button.has-contrast-badge .block-editor-panel-color-gradient-settings__color-name {
+		max-width: calc(100% - ($button-size-next-default-40px + $grid-unit-05 + 110px));
+	}
 }
 
 .block-editor-panel-color-gradient-settings__dropdown {
@@ -160,47 +166,43 @@ $swatch-gap: 12px;
 		opacity: 1;
 	}
 
+	// Don't require hover to reveal the reset action when a contrast
+	// warning badge is being displayed beside it.
+	&.is-always-visible {
+		opacity: 1;
+	}
+
 	@media (hover: none) {
 		// Show reset button on devices that do not support hover.
 		opacity: 1;
 	}
 }
 
-// Contrast warning indicator shown in place of the reset button when the
-// color selection has insufficient contrast. Unlike the reset button it
-// must remain visible without hover.
-.block-editor-panel-color-gradient-settings__contrast-warning {
+// "Low contrast" badge shown beside the reset button when the color
+// selection has insufficient contrast. It is a non-interactive status
+// indicator; clicks pass through to the underlying control toggle.
+.block-editor-panel-color-gradient-settings__contrast-badge {
 	position: absolute;
-	right: 0;
-	top: $grid-unit;
-	margin: auto $grid-unit auto;
-
-	.components-button {
-		border-radius: $radius-small;
-
-		svg {
-			fill: $alert-yellow;
-		}
-	}
+	// Sit immediately to the left of the reset button, which occupies
+	// a 24px small-size button inset $grid-unit from the right edge.
+	right: $button-size-small + $grid-unit + $grid-unit-05;
+	top: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
 }
 
-.block-editor-panel-color-gradient-settings__contrast-warning-content {
-	.components-navigable-menu {
-		padding: $grid-unit-05 0;
-	}
+// Contrast warning notice rendered within the color picker popover,
+// between the custom color picker and the palette swatches.
+.block-editor-panel-color-gradient-settings__contrast-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: $grid-unit-05;
+	font-size: $font-size-small;
+	line-height: $font-line-height-small;
+	color: $gray-700;
 
-	// Without this the menu inherits the 160px min-width that menu items
-	// reserve for text, which combined with the right-aligned icon makes
-	// the menu as wide as the color control itself. Let it shrink to its
-	// natural content width so it reads as a compact menu attached to
-	// the trigger icon.
-	.components-menu-item__item {
-		min-width: 0;
-	}
-
-	// Echo the trigger's caution icon on the menu item it relates to,
-	// cueing that more detail is available on hover/focus.
-	.components-menu-item__button svg {
+	svg {
+		flex-shrink: 0;
 		fill: $alert-yellow;
 	}
 }

@@ -19,14 +19,11 @@ import {
 	FlexItem,
 	Dropdown,
 	Button,
-	MenuGroup,
-	MenuItem,
-	NavigableMenu,
-	Tooltip as WCTooltip,
+	Icon as WCIcon,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
-import { useMemo, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { useRef } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import { reset as resetIcon, caution as cautionIcon } from '@wordpress/icons';
 
 /**
@@ -36,7 +33,7 @@ import ColorGradientControl from '../colors-gradients/control';
 import { unlock } from '../../lock-unlock';
 
 // eslint-disable-next-line @wordpress/use-recommended-components
-const { Tabs } = unlock( componentsPrivateApis );
+const { Tabs, Badge: WCBadge } = unlock( componentsPrivateApis );
 
 /**
  * @typedef {Object} DropdownContentProps
@@ -45,6 +42,7 @@ const { Tabs } = unlock( componentsPrivateApis );
  * @property {string} firstTabKey                  Key of the first tab.
  * @property {Object} firstTab                     Props for the first tab (without its key).
  * @property {Object} colorGradientControlSettings Settings passed to ColorGradientControl.
+ * @property {string} [contrastWarning]            Contrast warning message for the color value.
  */
 
 /**
@@ -58,6 +56,7 @@ function DropdownContent( {
 	firstTabKey,
 	firstTab,
 	colorGradientControlSettings,
+	contrastWarning,
 } ) {
 	return (
 		<DropdownContentWrapper paddingSize="none">
@@ -69,6 +68,7 @@ function DropdownContent( {
 						colorGradientControlSettings={
 							colorGradientControlSettings
 						}
+						contrastWarning={ contrastWarning }
 					/>
 				) }
 				{ tabs.length > 1 && (
@@ -95,6 +95,7 @@ function DropdownContent( {
 										colorGradientControlSettings={
 											colorGradientControlSettings
 										}
+										contrastWarning={ contrastWarning }
 									/>
 								</Tabs.TabPanel>
 							);
@@ -134,6 +135,7 @@ function ColorGradientTab( {
 	userValue,
 	setValue,
 	colorGradientControlSettings,
+	contrastWarning,
 } ) {
 	return (
 		<ColorGradientControl
@@ -148,95 +150,14 @@ function ColorGradientTab( {
 			onGradientChange={ isGradient ? setValue : undefined }
 			clearable={ inheritedValue === userValue }
 			headingLevel={ 3 }
-		/>
-	);
-}
-
-/**
- * Renders the contrast warning indicator and its actions menu.
- *
- * Shown in place of the reset button when a color selection results in
- * insufficient contrast. The trigger displays a caution icon and opens a
- * menu offering actions to adjust or reset the color; the full warning
- * message is shown as a tooltip on the adjust action.
- *
- * Modeled on the Global Styles inheritance actions dropdown so that, when
- * the reset affordance becomes a shared actions menu, the warning state
- * can fold into the same control.
- *
- * @param {Object}   props
- * @param {string}   props.label           The color control's label.
- * @param {string}   props.contrastWarning The contrast warning message.
- * @param {Function} props.onAdjustColor   Opens the color picker popover.
- * @param {Function} props.onReset         Resets the color value.
- */
-function ContrastWarningDropdown( {
-	label,
-	contrastWarning,
-	onAdjustColor,
-	onReset,
-} ) {
-	// Anchor the menu to the trigger button itself; without an explicit
-	// anchor the popover attaches to the dropdown's wrapper element.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
-	const warningPopoverProps = useMemo(
-		() => ( {
-			anchor: popoverAnchor,
-			placement: 'bottom-end',
-			// Override the 13px Dropdown default so the menu sits flush
-			// against the trigger.
-			offset: 0,
-		} ),
-		[ popoverAnchor ]
-	);
-	return (
-		<Dropdown
-			className="block-editor-panel-color-gradient-settings__contrast-warning"
-			contentClassName="block-editor-panel-color-gradient-settings__contrast-warning-content"
-			popoverProps={ warningPopoverProps }
-			renderToggle={ ( { isOpen, onToggle } ) => (
-				<Button
-					__next40pxDefaultSize
-					size="small"
-					ref={ setPopoverAnchor }
-					icon={ cautionIcon }
-					label={ sprintf(
-						// translators: %s: The color control's label, e.g. "Text", "Background".
-						__( '%s options' ),
-						label
-					) }
-					aria-haspopup="menu"
-					aria-expanded={ isOpen }
-					onClick={ onToggle }
-				/>
+		>
+			{ ! isGradient && contrastWarning && (
+				<div className="block-editor-panel-color-gradient-settings__contrast-notice">
+					<WCIcon icon={ cautionIcon } size={ 16 } />
+					<span>{ contrastWarning }</span>
+				</div>
 			) }
-			renderContent={ ( { onClose } ) => (
-				<NavigableMenu role="menu">
-					<MenuGroup>
-						<WCTooltip text={ contrastWarning }>
-							<MenuItem
-								icon={ cautionIcon }
-								iconPosition="right"
-								onClick={ () => {
-									onClose();
-									onAdjustColor();
-								} }
-							>
-								{ __( 'Adjust color' ) }
-							</MenuItem>
-						</WCTooltip>
-						<MenuItem
-							onClick={ () => {
-								onClose();
-								onReset();
-							} }
-						>
-							{ __( 'Reset' ) }
-						</MenuItem>
-					</MenuGroup>
-				</NavigableMenu>
-			) }
-		/>
+		</ColorGradientControl>
 	);
 }
 
@@ -275,7 +196,10 @@ export default function ColorGradientDropdownItem( {
 						onClick: onToggle,
 						className: clsx(
 							'block-editor-panel-color-gradient-settings__dropdown',
-							{ 'is-open': isOpen }
+							{
+								'is-open': isOpen,
+								'has-contrast-badge': !! contrastWarning,
+							}
 						),
 						'aria-expanded': isOpen,
 						ref: colorGradientDropdownButtonRef,
@@ -289,30 +213,29 @@ export default function ColorGradientDropdownItem( {
 									label={ label }
 								/>
 							</Button>
-							{ hasValue() &&
-								( contrastWarning ? (
-									<ContrastWarningDropdown
-										label={ label }
-										contrastWarning={ contrastWarning }
-										onAdjustColor={ () => {
-											if ( ! isOpen ) {
-												onToggle();
-											}
-										} }
-										onReset={ () => {
-											resetValue();
-											if ( isOpen ) {
-												onToggle();
-											}
-											// Return focus to parent button
-											colorGradientDropdownButtonRef.current?.focus();
-										} }
-									/>
-								) : (
+							{ hasValue() && (
+								<>
+									{ contrastWarning && (
+										<WCBadge
+											intent="warning"
+											className="block-editor-panel-color-gradient-settings__contrast-badge"
+										>
+											{ __( 'Low contrast' ) }
+										</WCBadge>
+									) }
 									<Button
 										__next40pxDefaultSize
 										label={ __( 'Reset' ) }
-										className="block-editor-panel-color-gradient-settings__reset"
+										className={ clsx(
+											'block-editor-panel-color-gradient-settings__reset',
+											{
+												// Don't require hover to reveal the
+												// reset action when a contrast
+												// warning is being displayed.
+												'is-always-visible':
+													!! contrastWarning,
+											}
+										) }
 										size="small"
 										icon={ resetIcon }
 										onClick={ () => {
@@ -324,7 +247,8 @@ export default function ColorGradientDropdownItem( {
 											colorGradientDropdownButtonRef.current?.focus();
 										} }
 									/>
-								) ) }
+								</>
+							) }
 						</>
 					);
 				} }
@@ -337,6 +261,7 @@ export default function ColorGradientDropdownItem( {
 						colorGradientControlSettings={
 							colorGradientControlSettings
 						}
+						contrastWarning={ contrastWarning }
 					/>
 				) }
 			/>
