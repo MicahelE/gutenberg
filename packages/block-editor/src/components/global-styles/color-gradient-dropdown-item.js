@@ -218,29 +218,23 @@ export default function ColorGradientDropdownItem( {
 									label={ label }
 								/>
 							</Button>
-							{ hasValue() && (
-								<>
-									{ contrastWarning && (
-										<WCBadge
-											intent="warning"
-											className="block-editor-panel-color-gradient-settings__contrast-badge"
-										>
-											{ __( 'Low contrast' ) }
-										</WCBadge>
-									) }
+							{ hasValue() &&
+								( contrastWarning ? (
+									// While a contrast warning is active the badge
+									// takes the reset button's place; the value can
+									// still be reset from the ToolsPanel menu or
+									// cleared within the color popover.
+									<WCBadge
+										intent="warning"
+										className="block-editor-panel-color-gradient-settings__contrast-badge"
+									>
+										{ __( 'Low contrast' ) }
+									</WCBadge>
+								) : (
 									<Button
 										__next40pxDefaultSize
 										label={ __( 'Reset' ) }
-										className={ clsx(
-											'block-editor-panel-color-gradient-settings__reset',
-											{
-												// Don't require hover to reveal the
-												// reset action when a contrast
-												// warning is being displayed.
-												'is-always-visible':
-													!! contrastWarning,
-											}
-										) }
+										className="block-editor-panel-color-gradient-settings__reset"
 										size="small"
 										icon={ resetIcon }
 										onClick={ () => {
@@ -252,8 +246,7 @@ export default function ColorGradientDropdownItem( {
 											colorGradientDropdownButtonRef.current?.focus();
 										} }
 									/>
-								</>
-							) }
+								) ) }
 						</>
 					);
 				} }

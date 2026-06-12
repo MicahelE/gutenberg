@@ -131,10 +131,10 @@ $swatch-gap: 12px;
 		max-width: calc(100% - ($button-size-next-default-40px + $grid-unit-05));
 	}
 
-	// Reserve additional space for the "Low contrast" badge displayed
-	// alongside the reset button when a contrast warning is active.
+	// Reserve space for the "Low contrast" badge which replaces the
+	// reset button when a contrast warning is active.
 	> button.has-contrast-badge .block-editor-panel-color-gradient-settings__color-name {
-		max-width: calc(100% - ($button-size-next-default-40px + $grid-unit-05 + 110px));
+		max-width: calc(100% - (110px + $grid-unit));
 	}
 }
 
@@ -166,26 +166,22 @@ $swatch-gap: 12px;
 		opacity: 1;
 	}
 
-	// Don't require hover to reveal the reset action when a contrast
-	// warning badge is being displayed beside it.
-	&.is-always-visible {
-		opacity: 1;
-	}
-
 	@media (hover: none) {
 		// Show reset button on devices that do not support hover.
 		opacity: 1;
 	}
 }
 
-// "Low contrast" badge shown beside the reset button when the color
-// selection has insufficient contrast. It is a non-interactive status
-// indicator; clicks pass through to the underlying control toggle.
+// "Low contrast" badge shown in place of the reset button when the
+// color selection has insufficient contrast. It is a non-interactive
+// status indicator; clicks pass through to the underlying control
+// toggle. The value can still be reset from the ToolsPanel menu or
+// cleared within the color popover.
 .block-editor-panel-color-gradient-settings__contrast-badge {
 	position: absolute;
-	// Sit immediately to the left of the reset button, which occupies
-	// a 24px small-size button inset $grid-unit from the right edge.
-	right: $button-size-small + $grid-unit + $grid-unit-05;
+	// Sit where the reset button would otherwise render, inset
+	// $grid-unit from the right edge.
+	right: $grid-unit;
 	top: 50%;
 	transform: translateY(-50%);
 	pointer-events: none;
