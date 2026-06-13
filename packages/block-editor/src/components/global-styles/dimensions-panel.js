@@ -38,6 +38,7 @@ import {
 	getInheritanceTooltipTextByPath,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 const AXIAL_SIDES = [ 'horizontal', 'vertical' ];
 
@@ -363,6 +364,7 @@ export default function DimensionsPanel( {
 		getInheritanceTooltipTextByPath( inheritedSources, path );
 	const commonTooltipText = ( paths ) =>
 		getCommonInheritanceTooltipText( inheritedSources, paths );
+	const getPushHandler = useStylePushHandlers( value );
 
 	const showSpacingPresetsControl = hasSpacingPresets( settings );
 	const units = useCustomUnits( {
@@ -767,6 +769,10 @@ export default function DimensionsPanel( {
 					label={ __( 'Content width' ) }
 					hasValue={ hasUserSetContentSizeValue }
 					onDeselect={ resetContentSizeValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'layout', 'contentSize' ] ],
+						resetContentSizeValue
+					) }
 					isShownByDefault={
 						defaultControls.contentSize ??
 						DEFAULT_CONTROLS.contentSize
@@ -808,6 +814,10 @@ export default function DimensionsPanel( {
 					label={ __( 'Wide width' ) }
 					hasValue={ hasUserSetWideSizeValue }
 					onDeselect={ resetWideSizeValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'layout', 'wideSize' ] ],
+						resetWideSizeValue
+					) }
 					isShownByDefault={
 						defaultControls.wideSize ?? DEFAULT_CONTROLS.wideSize
 					}
@@ -841,6 +851,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasPaddingValue }
 					label={ __( 'Padding' ) }
 					onDeselect={ resetPaddingValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'spacing', 'padding' ] ],
+						resetPaddingValue
+					) }
 					isShownByDefault={
 						defaultControls.padding ?? DEFAULT_CONTROLS.padding
 					}
@@ -894,6 +908,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasMarginValue }
 					label={ __( 'Margin' ) }
 					onDeselect={ resetMarginValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'spacing', 'margin' ] ],
+						resetMarginValue
+					) }
 					isShownByDefault={
 						defaultControls.margin ?? DEFAULT_CONTROLS.margin
 					}
@@ -956,6 +974,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasGapValue }
 					label={ __( 'Block spacing' ) }
 					onDeselect={ resetGapValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'spacing', 'blockGap' ] ],
+						resetGapValue
+					) }
 					isShownByDefault={
 						defaultControls.blockGap ?? DEFAULT_CONTROLS.blockGap
 					}
@@ -1039,6 +1061,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasMinHeightValue }
 					label={ __( 'Minimum height' ) }
 					onDeselect={ resetMinHeightValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'dimensions', 'minHeight' ] ],
+						resetMinHeightValue
+					) }
 					isShownByDefault={
 						defaultControls.minHeight ?? DEFAULT_CONTROLS.minHeight
 					}
@@ -1070,6 +1096,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasMinWidthValue }
 					label={ __( 'Minimum width' ) }
 					onDeselect={ resetMinWidthValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'dimensions', 'minWidth' ] ],
+						resetMinWidthValue
+					) }
 					isShownByDefault={
 						defaultControls.minWidth ?? DEFAULT_CONTROLS.minWidth
 					}
@@ -1100,6 +1130,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasHeightValue }
 					label={ __( 'Height' ) }
 					onDeselect={ resetHeightValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'dimensions', 'height' ] ],
+						resetHeightValue
+					) }
 					isShownByDefault={
 						defaultControls.height ?? DEFAULT_CONTROLS.height
 					}
@@ -1130,6 +1164,10 @@ export default function DimensionsPanel( {
 					hasValue={ hasWidthValue }
 					label={ __( 'Width' ) }
 					onDeselect={ resetWidthValue }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'dimensions', 'width' ] ],
+						resetWidthValue
+					) }
 					isShownByDefault={
 						defaultControls.width ?? DEFAULT_CONTROLS.width
 					}

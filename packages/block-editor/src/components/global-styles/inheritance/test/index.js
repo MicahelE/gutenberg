@@ -1,7 +1,51 @@
 /**
+ * External dependencies
+ */
+import { render, screen } from '@testing-library/react';
+import { click } from '@ariakit/test';
+
+/**
  * Internal dependencies
  */
-import { getInheritanceProps } from '../';
+import { getInheritanceProps, InheritanceActionsDropdown } from '../';
+
+describe( 'InheritanceActionsDropdown', () => {
+	async function openMenu() {
+		await click(
+			screen.getByRole( 'button', { name: 'Local override options' } )
+		);
+	}
+
+	test( 'shows only the reset action when no push handler is provided', async () => {
+		render(
+			<InheritanceActionsDropdown onResetToInherited={ () => {} } />
+		);
+		await openMenu();
+		expect(
+			screen.getByRole( 'menuitem', { name: 'Reset to inherited value' } )
+		).toBeVisible();
+		expect(
+			screen.queryByRole( 'menuitem', { name: 'Push to global styles' } )
+		).not.toBeInTheDocument();
+	} );
+
+	test( 'shows and invokes the push action when a handler is provided', async () => {
+		const onPushToGlobalStyles = jest.fn();
+		const onResetToInherited = jest.fn();
+		render(
+			<InheritanceActionsDropdown
+				onResetToInherited={ onResetToInherited }
+				onPushToGlobalStyles={ onPushToGlobalStyles }
+			/>
+		);
+		await openMenu();
+		await click(
+			screen.getByRole( 'menuitem', { name: 'Push to global styles' } )
+		);
+		expect( onPushToGlobalStyles ).toHaveBeenCalledTimes( 1 );
+		expect( onResetToInherited ).not.toHaveBeenCalled();
+	} );
+} );
 
 describe( 'getInheritanceProps', () => {
 	test( 'returns explicit false state when neither flag is set', () => {

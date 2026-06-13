@@ -27,6 +27,7 @@ import {
 	getInheritanceTooltipTextByPath,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 export function useHasBorderPanel( settings ) {
 	const controls = Object.values( useHasBorderPanelControls( settings ) );
@@ -150,6 +151,7 @@ export default function BorderPanel( {
 		'border.radius.bottomRight',
 	] );
 	const shadowTooltipText = tooltipText( 'shadow' );
+	const getPushHandler = useStylePushHandlers( value );
 	const encodeColorValue = ( colorValue ) => {
 		const allColors = colors.flatMap(
 			( { colors: originColors } ) => originColors
@@ -420,6 +422,10 @@ export default function BorderPanel( {
 					label={ __( 'Border' ) }
 					inheritanceTooltipText={ borderTooltipText }
 					onDeselect={ () => resetBorder() }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'border' ] ],
+						() => resetBorder()
+					) }
 					isShownByDefault={ showBorderByDefault }
 					panelId={ panelId }
 				>
@@ -462,6 +468,10 @@ export default function BorderPanel( {
 					label={ __( 'Radius' ) }
 					inheritanceTooltipText={ borderRadiusTooltipText }
 					onDeselect={ () => setBorderRadius( undefined ) }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'border', 'radius' ] ],
+						() => setBorderRadius( undefined )
+					) }
 					isShownByDefault={ defaultControls.radius }
 					panelId={ panelId }
 				>
@@ -484,6 +494,10 @@ export default function BorderPanel( {
 					inheritanceTooltipText={ shadowTooltipText }
 					hasValue={ hasShadow }
 					onDeselect={ resetShadow }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'shadow' ] ],
+						resetShadow
+					) }
 					isShownByDefault={ defaultControls.shadow }
 					panelId={ panelId }
 				>

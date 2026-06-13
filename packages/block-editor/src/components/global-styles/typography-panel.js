@@ -37,6 +37,7 @@ import {
 	getInheritanceTooltipTextByPath,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 const MIN_TEXT_COLUMNS = 1;
 const MAX_TEXT_COLUMNS = 6;
@@ -215,6 +216,7 @@ export default function TypographyPanel( {
 		getInheritanceTooltipTextByPath( inheritedSources, path );
 	const commonTooltipText = ( paths ) =>
 		getCommonInheritanceTooltipText( inheritedSources, paths );
+	const getPushHandler = useStylePushHandlers( value );
 
 	// Font Family
 	const hasFontFamilyEnabled = useHasFontFamilyControl( settings );
@@ -727,6 +729,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasFontFamily }
 					onDeselect={ resetFontFamily }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'fontFamily' ] ],
+						resetFontFamily
+					) }
 					isShownByDefault={ defaultControls.fontFamily }
 					panelId={ panelId }
 				>
@@ -750,6 +756,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasFontSize }
 					onDeselect={ resetFontSize }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'fontSize' ] ],
+						resetFontSize
+					) }
 					isShownByDefault={ defaultControls.fontSize }
 					panelId={ panelId }
 				>
@@ -780,6 +790,13 @@ export default function TypographyPanel( {
 					] ) }
 					hasValue={ hasFontAppearance }
 					onDeselect={ resetFontAppearance }
+					onPushToGlobalStyles={ getPushHandler(
+						[
+							[ 'typography', 'fontStyle' ],
+							[ 'typography', 'fontWeight' ],
+						],
+						resetFontAppearance
+					) }
 					isShownByDefault={ defaultControls.fontAppearance }
 					panelId={ panelId }
 				>
@@ -809,6 +826,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasLineHeight }
 					onDeselect={ resetLineHeight }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'lineHeight' ] ],
+						resetLineHeight
+					) }
 					isShownByDefault={ defaultControls.lineHeight }
 					panelId={ panelId }
 				>
@@ -839,6 +860,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasLetterSpacing }
 					onDeselect={ resetLetterSpacing }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'letterSpacing' ] ],
+						resetLetterSpacing
+					) }
 					isShownByDefault={ defaultControls.letterSpacing }
 					panelId={ panelId }
 				>
@@ -867,6 +892,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasTextIndent }
 					onDeselect={ resetTextIndent }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'textIndent' ] ],
+						resetTextIndent
+					) }
 					isShownByDefault={ defaultControls.textIndent }
 					panelId={ panelId }
 				>
@@ -906,6 +935,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasTextColumns }
 					onDeselect={ resetTextColumns }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'textColumns' ] ],
+						resetTextColumns
+					) }
 					isShownByDefault={ defaultControls.textColumns }
 					panelId={ panelId }
 				>
@@ -940,6 +973,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasTextDecoration }
 					onDeselect={ resetTextDecoration }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'textDecoration' ] ],
+						resetTextDecoration
+					) }
 					isShownByDefault={ defaultControls.textDecoration }
 					panelId={ panelId }
 				>
@@ -964,6 +1001,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasWritingMode }
 					onDeselect={ resetWritingMode }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'writingMode' ] ],
+						resetWritingMode
+					) }
 					isShownByDefault={ defaultControls.writingMode }
 					panelId={ panelId }
 				>
@@ -987,6 +1028,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasTextTransform }
 					onDeselect={ resetTextTransform }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'textTransform' ] ],
+						resetTextTransform
+					) }
 					isShownByDefault={ defaultControls.textTransform }
 					panelId={ panelId }
 				>
@@ -1011,6 +1056,10 @@ export default function TypographyPanel( {
 					) }
 					hasValue={ hasTextAlign }
 					onDeselect={ resetTextAlign }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'typography', 'textAlign' ] ],
+						resetTextAlign
+					) }
 					isShownByDefault={ defaultControls.textAlign }
 					panelId={ panelId }
 				>

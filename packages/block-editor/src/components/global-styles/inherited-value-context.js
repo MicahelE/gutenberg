@@ -1,7 +1,12 @@
 /**
  * WordPress dependencies
  */
-import { createContext, useContext, useMemo } from '@wordpress/element';
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useMemo,
+} from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blocksStore } from '@wordpress/blocks';
 
@@ -9,9 +14,34 @@ import { store as blocksStore } from '@wordpress/blocks';
  * Internal dependencies
  */
 import { store as blockEditorStore } from '../../store';
-import { globalStylesDataKey } from '../../store/private-keys';
+import {
+	globalStylesDataKey,
+	pushStylesToGlobalStylesKey,
+} from '../../store/private-keys';
 import { buildInheritedValueWithSourcesMemoized } from './build-inherited-value';
 import { getVariationNameFromClass } from '../../hooks/block-style-variation';
+import { getValueFromObjectPath } from '../../utils/object';
+
+const DEFAULT_STYLE_STATE_VALUE = 'default';
+
+/**
+ * Returns true when the selected block style state is the default (i.e. not a
+ * viewport- or pseudo-scoped state).
+ *
+ * Inlined rather than imported from `hooks/block-style-state` to keep this
+ * context module off that file's heavier dependency chain.
+ *
+ * @param {?Object} selectedState Selected block style state (`{ viewport, pseudo }`).
+ * @return {boolean} Whether the default state is selected.
+ */
+function isDefaultStyleState( selectedState ) {
+	const viewport = selectedState?.viewport;
+	const pseudo = selectedState?.pseudo;
+	return (
+		( ! viewport || viewport === DEFAULT_STYLE_STATE_VALUE ) &&
+		( ! pseudo || pseudo === DEFAULT_STYLE_STATE_VALUE )
+	);
+}
 
 /**
  * React context carrying the block-level inputs required to build a
@@ -22,7 +52,7 @@ import { getVariationNameFromClass } from '../../hooks/block-style-variation';
  * `null` means "no Provider above this panel"; the consumer hook then
  * returns an empty object and each panel preserves its existing behavior.
  *
- * @type {React.Context<?{ globalStyles: ?Object, blockName: ?string, ownVariation: ?string, blockStyles: ?Array }>}
+ * @type {React.Context<?{ globalStyles: ?Object, blockName: ?string, ownVariation: ?string, blockStyles: ?Array, pushIndividualStyle: ?Function, canPushToGlobalStyles: boolean }>}
  */
 export const InheritedValueContext = createContext( null );
 
@@ -47,24 +77,59 @@ export function InheritedValueProvider( {
 	selectedState = null,
 	children,
 } ) {
-	const { rawGlobalStylesData, blockStyles } = useSelect(
-		( select ) => {
-			const settings = select( blockEditorStore ).getSettings();
-			const blockStylesSelector = select( blocksStore ).getBlockStyles;
-			return {
-				rawGlobalStylesData: settings[ globalStylesDataKey ] ?? null,
-				blockStyles:
-					blockName && blockStylesSelector
-						? blockStylesSelector( blockName )
-						: [],
-			};
-		},
-		[ blockName ]
-	);
+	const { rawGlobalStylesData, blockStyles, pushStylesToGlobalStyles } =
+		useSelect(
+			( select ) => {
+				const settings = select( blockEditorStore ).getSettings();
+				const blockStylesSelector =
+					select( blocksStore ).getBlockStyles;
+				return {
+					rawGlobalStylesData:
+						settings[ globalStylesDataKey ] ?? null,
+					pushStylesToGlobalStyles:
+						settings[ pushStylesToGlobalStylesKey ] ?? null,
+					blockStyles:
+						blockName && blockStylesSelector
+							? blockStylesSelector( blockName )
+							: [],
+				};
+			},
+			[ blockName ]
+		);
 	const globalStyles = useMemo(
 		() => ( rawGlobalStylesData ? { styles: rawGlobalStylesData } : null ),
 		[ rawGlobalStylesData ]
 	);
+
+	// Pushing an individual override to Global Styles only makes sense for the
+	// default block style state; viewport/pseudo states are scoped overrides
+	// that don't map onto a block's base Global Styles location.
+	const canPushToGlobalStyles =
+		!! pushStylesToGlobalStyles &&
+		!! blockName &&
+		isDefaultStyleState( selectedState );
+
+	/**
+	 * Promotes a single local style override to the block's Global Styles.
+	 *
+	 * @param {string[]} stylePath Path relative to the block's style object
+	 *                             (e.g. `[ 'typography', 'fontSize' ]` or
+	 *                             `[ 'elements', 'link', 'color', 'text' ]`).
+	 * @param {*}        value     Local value to promote.
+	 */
+	const pushIndividualStyle = useCallback(
+		( stylePath, value ) => {
+			if ( ! pushStylesToGlobalStyles || ! blockName ) {
+				return;
+			}
+			pushStylesToGlobalStyles(
+				[ 'blocks', blockName, ...stylePath ],
+				value
+			);
+		},
+		[ pushStylesToGlobalStyles, blockName ]
+	);
+
 	const contextValue = useMemo(
 		() => ( {
 			globalStyles,
@@ -72,8 +137,18 @@ export function InheritedValueProvider( {
 			ownVariation,
 			blockStyles,
 			selectedState: selectedState ?? null,
+			canPushToGlobalStyles,
+			pushIndividualStyle,
 		} ),
-		[ globalStyles, blockName, ownVariation, blockStyles, selectedState ]
+		[
+			globalStyles,
+			blockName,
+			ownVariation,
+			blockStyles,
+			selectedState,
+			canPushToGlobalStyles,
+			pushIndividualStyle,
+		]
 	);
 	return (
 		<InheritedValueContext.Provider value={ contextValue }>
@@ -114,6 +189,74 @@ export function useInheritedValue( { element = null } = {} ) {
 			selectedState: ctx.selectedState,
 		} );
 	}, [ ctx, element ] );
+}
+
+/**
+ * Hook: exposes the "push individual style to Global Styles" capability for the
+ * current block context. Panels call this to promote a single local override
+ * to Global Styles from the local-override dropdown.
+ *
+ * Returns `canPush: false` and a no-op when no Provider is mounted (e.g. the
+ * Global Styles sidebar itself) or when a non-default block style state is
+ * selected, so callers can omit the action gracefully.
+ *
+ * @return {{ canPush: boolean, pushIndividualStyle: Function }} Push helpers.
+ */
+export function usePushIndividualStyleToGlobalStyles() {
+	const ctx = useContext( InheritedValueContext );
+	return useMemo(
+		() => ( {
+			canPush: !! ctx?.canPushToGlobalStyles,
+			pushIndividualStyle: ctx?.pushIndividualStyle ?? ( () => {} ),
+		} ),
+		[ ctx ]
+	);
+}
+
+/**
+ * Hook: returns a factory that builds per-control "Push to global styles"
+ * handlers for a panel. Call once per panel, passing the panel's local
+ * `value` object, then call the returned factory per control.
+ *
+ * The factory returns `undefined` when pushing isn't available (no Provider,
+ * non-default block style state, or no local value at any of the supplied
+ * paths), so a control can spread the result straight onto its
+ * `onPushToGlobalStyles` prop and the menu item is omitted automatically.
+ *
+ * Each handler promotes every defined local value found at `paths` to Global
+ * Styles, then runs the control's existing `onReset` so the now-redundant
+ * local override is cleared and the control falls back to the (just pushed)
+ * inherited value.
+ *
+ * @param {Object} value Panel-scoped local style object.
+ * @return {(paths: string[][], onReset?: Function) => (Function|undefined)} Handler factory.
+ */
+export function useStylePushHandlers( value ) {
+	const { canPush, pushIndividualStyle } =
+		usePushIndividualStyleToGlobalStyles();
+	return useCallback(
+		( paths, onReset ) => {
+			if ( ! canPush ) {
+				return undefined;
+			}
+			const definedPaths = paths.filter(
+				( path ) => getValueFromObjectPath( value, path ) !== undefined
+			);
+			if ( definedPaths.length === 0 ) {
+				return undefined;
+			}
+			return () => {
+				definedPaths.forEach( ( path ) => {
+					pushIndividualStyle(
+						path,
+						getValueFromObjectPath( value, path )
+					);
+				} );
+				onReset?.();
+			};
+		},
+		[ canPush, pushIndividualStyle, value ]
+	);
 }
 
 export function useInheritedStyleValue( {

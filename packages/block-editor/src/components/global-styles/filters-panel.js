@@ -35,6 +35,7 @@ import {
 	getInheritanceTooltipTextByPath,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 const EMPTY_ARRAY = [];
 function useMultiOriginColorPresets(
@@ -187,6 +188,7 @@ export default function FiltersPanel( {
 			: {};
 	const tooltipText = ( path ) =>
 		getInheritanceTooltipTextByPath( inheritedSources, path );
+	const getPushHandler = useStylePushHandlers( value );
 
 	// Duotone
 	const hasDuotoneEnabled = useHasDuotoneControl( settings );
@@ -258,6 +260,10 @@ export default function FiltersPanel( {
 					inheritanceTooltipText={ tooltipText( 'filter.duotone' ) }
 					hasValue={ hasDuotone }
 					onDeselect={ resetDuotone }
+					onPushToGlobalStyles={ getPushHandler(
+						[ [ 'filter', 'duotone' ] ],
+						resetDuotone
+					) }
 					isShownByDefault={ defaultControls.duotone }
 					panelId={ panelId }
 				>

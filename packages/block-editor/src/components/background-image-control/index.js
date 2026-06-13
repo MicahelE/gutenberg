@@ -40,6 +40,7 @@ import { getResolvedValue } from '@wordpress/global-styles-engine';
  */
 import { hasBackgroundImageValue } from '../global-styles/background-panel';
 import { InheritanceActionsDropdown } from '../global-styles/inheritance';
+import { useStylePushHandlers } from '../global-styles/inherited-value-context';
 import { setImmutably } from '../../utils/object';
 import MediaReplaceFlow from '../media-replace-flow';
 import { store as blockEditorStore } from '../../store';
@@ -194,6 +195,7 @@ function BackgroundControlsPanel( {
 	onToggle: onToggleCallback = noop,
 	hasImageValue,
 	onReset,
+	onPushToGlobalStyles,
 	hasLocalOverride,
 	containerRef,
 } ) {
@@ -240,6 +242,21 @@ function BackgroundControlsPanel( {
 										// Focus the toggle button.
 										focusToggleButton( containerRef );
 									} }
+									onPushToGlobalStyles={
+										onPushToGlobalStyles
+											? () => {
+													onPushToGlobalStyles();
+													// Close the dropdown if open.
+													if ( isOpen ) {
+														onToggle();
+													}
+													// Focus the toggle button.
+													focusToggleButton(
+														containerRef
+													);
+											  }
+											: undefined
+									}
 								/>
 							) : (
 								<Button
@@ -709,6 +726,8 @@ export default function BackgroundImagePanel( {
 			} )
 		);
 
+	const getPushHandler = useStylePushHandlers( value );
+
 	const { title, url } = value?.background?.backgroundImage || {
 		...resolvedInheritedValue?.background?.backgroundImage,
 	};
@@ -751,6 +770,23 @@ export default function BackgroundImagePanel( {
 					hasImageValue={ hasImageValue }
 					hasLocalOverride={ hasLocalOverride }
 					onReset={ localHasImageValue ? resetBackground : undefined }
+					onPushToGlobalStyles={
+						localHasImageValue
+							? getPushHandler(
+									[
+										[ 'background', 'backgroundImage' ],
+										[ 'background', 'backgroundSize' ],
+										[ 'background', 'backgroundPosition' ],
+										[ 'background', 'backgroundRepeat' ],
+										[
+											'background',
+											'backgroundAttachment',
+										],
+									],
+									resetBackground
+							  )
+							: undefined
+					}
 					containerRef={ containerRef }
 				>
 					<VStack spacing={ 3 } className="single-column">

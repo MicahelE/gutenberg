@@ -196,15 +196,20 @@ export function getInheritanceProps(
  * `icon` prop is set, so `Button` does not interfere with the
  * rendered children.
  *
- * @param {Object}   props
- * @param {Function} props.onResetToInherited Reset handler.
- * @param {string}   [props.className]        Optional className for the
- *                                            dropdown wrapper.
+ * @param {Object}    props
+ * @param {Function}  props.onResetToInherited     Reset handler.
+ * @param {?Function} [props.onPushToGlobalStyles] Push-to-Global-Styles handler.
+ *                                                 When provided, a "Push to
+ *                                                 global styles" action is added
+ *                                                 to the menu.
+ * @param {string}    [props.className]            Optional className for the
+ *                                                 dropdown wrapper.
  *
  * @return {Element} The dot menu.
  */
 export function InheritanceActionsDropdown( {
 	onResetToInherited,
+	onPushToGlobalStyles,
 	className,
 } ) {
 	return (
@@ -243,6 +248,16 @@ export function InheritanceActionsDropdown( {
 			renderContent={ ( { onClose } ) => (
 				<NavigableMenu role="menu">
 					<MenuGroup>
+						{ onPushToGlobalStyles && (
+							<MenuItem
+								onClick={ () => {
+									onClose();
+									onPushToGlobalStyles();
+								} }
+							>
+								{ __( 'Push to global styles' ) }
+							</MenuItem>
+						) }
 						<MenuItem
 							onClick={ () => {
 								onClose();
@@ -272,18 +287,21 @@ export function InheritanceActionsDropdown( {
  * (referential equality through `Object.is`, so React skips the
  * re-render when stable).
  *
- * @param {Object}   props
- * @param {Function} props.onResetToInherited     Reset handler forwarded to the
- *                                                dot menu.
- * @param {boolean}  props.isInherited            Whether to attach the inherited
- *                                                tooltip to the label.
- * @param {string}   props.inheritanceTooltipText Tooltip text for inherited
- *                                                controls.
+ * @param {Object}    props
+ * @param {Function}  props.onResetToInherited     Reset handler forwarded to the
+ *                                                 dot menu.
+ * @param {?Function} props.onPushToGlobalStyles   Push-to-Global-Styles handler
+ *                                                 forwarded to the dot menu.
+ * @param {boolean}   props.isInherited            Whether to attach the inherited
+ *                                                 tooltip to the label.
+ * @param {string}    props.inheritanceTooltipText Tooltip text for inherited
+ *                                                 controls.
  *
  * @return {Element} The sentinel span plus portaled inheritance UI.
  */
 function PortaledInheritanceControls( {
 	onResetToInherited,
+	onPushToGlobalStyles,
 	isInherited,
 	inheritanceTooltipText,
 } ) {
@@ -351,6 +369,7 @@ function PortaledInheritanceControls( {
 						{ onResetToInherited && (
 							<InheritanceActionsDropdown
 								onResetToInherited={ onResetToInherited }
+								onPushToGlobalStyles={ onPushToGlobalStyles }
 							/>
 						) }
 					</>,
@@ -366,11 +385,14 @@ export function InheritanceToolsPanelItem( {
 	hasLocalOverride,
 	label,
 	onDeselect,
+	onPushToGlobalStyles,
 	showLocalOverrideActionsInLabel = true,
 	inheritanceTooltipText,
 	children,
 	...rest
 } ) {
+	const showLocalOverrideActions =
+		hasLocalOverride && showLocalOverrideActionsInLabel;
 	return (
 		<ToolsPanelItem
 			className={ className }
@@ -384,8 +406,11 @@ export function InheritanceToolsPanelItem( {
 					inheritanceTooltipText={ inheritanceTooltipText }
 					isInherited={ isInherited }
 					onResetToInherited={
-						hasLocalOverride && showLocalOverrideActionsInLabel
-							? onDeselect
+						showLocalOverrideActions ? onDeselect : undefined
+					}
+					onPushToGlobalStyles={
+						showLocalOverrideActions
+							? onPushToGlobalStyles
 							: undefined
 					}
 				/>

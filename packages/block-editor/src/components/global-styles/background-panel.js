@@ -23,6 +23,7 @@ import {
 	getInheritanceTooltipTextByPath,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 const DEFAULT_CONTROLS = {
 	backgroundImage: true,
@@ -199,6 +200,7 @@ export default function BackgroundImagePanel( {
 	const gradients = useGradientsPerOrigin( settings );
 	const areCustomGradientsEnabled = settings?.color?.customGradient;
 	const hasGradientColors = gradients.length > 0 || areCustomGradientsEnabled;
+	const getPushHandler = useStylePushHandlers( value );
 
 	const hasBackgroundGradientControl = useHasBackgroundControl(
 		settings,
@@ -350,6 +352,13 @@ export default function BackgroundImagePanel( {
 					inheritedSources={ inheritedSources }
 					hasValue={ () => hasBackgroundGradientValue( value ) }
 					resetValue={ resetGradient }
+					onPushToGlobalStyles={ getPushHandler(
+						[
+							[ 'background', 'gradient' ],
+							[ 'color', 'gradient' ],
+						],
+						resetGradient
+					) }
 					isShownByDefault={ defaultControls.gradient }
 					/*
 					 * Show the inherited gradient in the indicator until a local

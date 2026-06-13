@@ -38,6 +38,7 @@ import {
 	InheritanceActionsDropdown,
 	InheritanceToolsPanelItem,
 } from './inheritance';
+import { useStylePushHandlers } from './inherited-value-context';
 
 export function useHasColorPanel( settings ) {
 	const hasTextPanel = useHasTextPanel( settings );
@@ -263,6 +264,7 @@ export function ColorPanelDropdown( {
 	label,
 	hasValue,
 	resetValue,
+	onPushToGlobalStyles,
 	isShownByDefault,
 	indicators,
 	tabs,
@@ -341,6 +343,18 @@ export function ColorPanelDropdown( {
 											// Return focus to parent button.
 											colorGradientDropdownButtonRef.current?.focus();
 										} }
+										onPushToGlobalStyles={
+											onPushToGlobalStyles
+												? () => {
+														onPushToGlobalStyles();
+														if ( isOpen ) {
+															onToggle();
+														}
+														// Return focus to parent button.
+														colorGradientDropdownButtonRef.current?.focus();
+												  }
+												: undefined
+										}
 									/>
 								) : (
 									<Button
@@ -444,6 +458,7 @@ export default function ColorPanel( {
 
 	const decodeValue = ( rawValue ) =>
 		getValueFromVariable( { settings }, '', rawValue );
+	const getPushHandler = useStylePushHandlers( value );
 
 	const allColors = useMemo(
 		() => colors.flatMap( ( { colors: originColors } ) => originColors ),
@@ -992,11 +1007,17 @@ export default function ColorPanel( {
 			label={ label }
 		>
 			{ items.map( ( item ) => {
-				const { key, ...restItem } = item;
+				const { key, sourcePaths, ...restItem } = item;
 				return (
 					<ColorPanelDropdown
 						key={ key }
 						{ ...restItem }
+						onPushToGlobalStyles={ getPushHandler(
+							( sourcePaths ?? [] ).map( ( path ) =>
+								path.split( '.' )
+							),
+							item.resetValue
+						) }
 						showInheritanceLabelIndicators={
 							showInheritanceLabelIndicators
 						}
