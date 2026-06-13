@@ -24,7 +24,7 @@ import {
 } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { reset as resetIcon } from '@wordpress/icons';
+import { reset as resetIcon, caution as cautionIcon } from '@wordpress/icons';
 
 /**
  * Internal dependencies
@@ -33,7 +33,7 @@ import ColorGradientControl from '../colors-gradients/control';
 import { unlock } from '../../lock-unlock';
 
 // eslint-disable-next-line @wordpress/use-recommended-components
-const { Tabs, Badge: WCBadge } = unlock( componentsPrivateApis );
+const { Tabs } = unlock( componentsPrivateApis );
 
 /**
  * @typedef {Object} DropdownContentProps
@@ -203,7 +203,7 @@ export default function ColorGradientDropdownItem( {
 							'block-editor-panel-color-gradient-settings__dropdown',
 							{
 								'is-open': isOpen,
-								'has-contrast-badge': !! contrastWarning,
+								'has-contrast-warning': !! contrastWarning,
 							}
 						),
 						'aria-expanded': isOpen,
@@ -218,35 +218,39 @@ export default function ColorGradientDropdownItem( {
 									label={ label }
 								/>
 							</Button>
-							{ hasValue() &&
-								( contrastWarning ? (
-									// While a contrast warning is active the badge
-									// takes the reset button's place; the value can
-									// still be reset from the ToolsPanel menu or
-									// cleared within the color popover.
-									<WCBadge
-										intent="warning"
-										className="block-editor-panel-color-gradient-settings__contrast-badge"
-									>
-										{ __( 'Low contrast' ) }
-									</WCBadge>
-								) : (
-									<Button
-										__next40pxDefaultSize
-										label={ __( 'Reset' ) }
-										className="block-editor-panel-color-gradient-settings__reset"
-										size="small"
-										icon={ resetIcon }
-										onClick={ () => {
-											resetValue();
-											if ( isOpen ) {
-												onToggle();
-											}
-											// Return focus to parent button
-											colorGradientDropdownButtonRef.current?.focus();
-										} }
-									/>
-								) ) }
+							{ hasValue() && (
+								<Button
+									__next40pxDefaultSize
+									label={ __( 'Reset' ) }
+									className="block-editor-panel-color-gradient-settings__reset"
+									size="small"
+									icon={ resetIcon }
+									onClick={ () => {
+										resetValue();
+										if ( isOpen ) {
+											onToggle();
+										}
+										// Return focus to parent button
+										colorGradientDropdownButtonRef.current?.focus();
+									} }
+								/>
+							) }
+							{ contrastWarning && (
+								// An icon-only warning that stays visible while a
+								// contrast warning is in effect. It is not a menu;
+								// activating it opens the color picker popover where
+								// the full warning notice is shown, so the indicator
+								// doubles as a shortcut to where the issue is fixed.
+								<Button
+									__next40pxDefaultSize
+									size="small"
+									icon={ cautionIcon }
+									label={ __( 'Low contrast' ) }
+									className="block-editor-panel-color-gradient-settings__contrast-warning"
+									aria-expanded={ isOpen }
+									onClick={ onToggle }
+								/>
+							) }
 						</>
 					);
 				} }

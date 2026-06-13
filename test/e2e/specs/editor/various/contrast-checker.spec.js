@@ -8,12 +8,13 @@ const TEXT_CONTRAST_WARNING =
 	'This color has poor contrast against the background.';
 const BACKGROUND_CONTRAST_WARNING = 'This color combination has poor contrast.';
 
-// Selector for the "Low contrast" status badge shown on a color control's
-// toggle when its selection has insufficient contrast. It is the at-a-glance
-// panel-level indicator; the full warning message is rendered inside the
+// Selector for the icon-only "Low contrast" warning shown on a color
+// control's toggle when its selection has insufficient contrast. It is the
+// at-a-glance panel-level indicator (an icon button whose accessible name and
+// tooltip are "Low contrast"); the full warning message is rendered inside the
 // color popover.
-const BADGE_SELECTOR =
-	'.block-editor-panel-color-gradient-settings__contrast-badge';
+const WARNING_SELECTOR =
+	'.block-editor-panel-color-gradient-settings__contrast-warning';
 // Selector for the full warning notice rendered within the color popover.
 const POPOVER_NOTICE_SELECTOR =
 	'.block-editor-panel-color-gradient-settings__contrast-notice';
@@ -58,10 +59,10 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
-		// The "Low contrast" badge replaces the reset button on the affected
-		// color control in each panel, visible without opening the popovers.
-		const typographyBadge = typographyPanel.locator( BADGE_SELECTOR );
-		const backgroundBadge = backgroundPanel.locator( BADGE_SELECTOR );
+		// The icon-only "Low contrast" warning is shown on the affected color
+		// control in each panel, visible without opening the popovers.
+		const typographyWarning = typographyPanel.locator( WARNING_SELECTOR );
+		const backgroundWarning = backgroundPanel.locator( WARNING_SELECTOR );
 
 		// Set text color to black.
 		await expect( textButton ).toBeVisible();
@@ -76,12 +77,16 @@ test.describe( 'Contrast Checker', () => {
 		// Close the background color popover.
 		await backgroundButton.click();
 
-		// The badge should appear on both color controls even with the
-		// popovers closed.
-		await expect( typographyBadge ).toBeVisible();
-		await expect( backgroundBadge ).toBeVisible();
-		await expect( typographyBadge ).toContainText( 'Low contrast' );
-		await expect( backgroundBadge ).toContainText( 'Low contrast' );
+		// The warning should appear on both color controls even with the
+		// popovers closed, exposing its "Low contrast" accessible name.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
+		await expect( typographyWarning ).toHaveAccessibleName(
+			'Low contrast'
+		);
+		await expect( backgroundWarning ).toHaveAccessibleName(
+			'Low contrast'
+		);
 
 		// The full warning message is shown inside the color popover.
 		await textButton.click();
@@ -126,8 +131,8 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
-		const typographyBadge = typographyPanel.locator( BADGE_SELECTOR );
-		const backgroundBadge = backgroundPanel.locator( BADGE_SELECTOR );
+		const typographyWarning = typographyPanel.locator( WARNING_SELECTOR );
+		const backgroundWarning = backgroundPanel.locator( WARNING_SELECTOR );
 
 		await expect( textButton ).toBeVisible();
 		await textButton.click();
@@ -139,9 +144,9 @@ test.describe( 'Contrast Checker', () => {
 		await page.getByRole( 'option', { name: 'White' } ).click();
 		await backgroundButton.click();
 
-		// No badge should appear on either control — contrast is sufficient.
-		await expect( typographyBadge ).toBeHidden();
-		await expect( backgroundBadge ).toBeHidden();
+		// No warning should appear on either control — contrast is sufficient.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 	} );
 
 	test( 'should hide warning when contrast is fixed', async ( {
@@ -179,8 +184,8 @@ test.describe( 'Contrast Checker', () => {
 			exact: true,
 		} );
 
-		const typographyBadge = typographyPanel.locator( BADGE_SELECTOR );
-		const backgroundBadge = backgroundPanel.locator( BADGE_SELECTOR );
+		const typographyWarning = typographyPanel.locator( WARNING_SELECTOR );
+		const backgroundWarning = backgroundPanel.locator( WARNING_SELECTOR );
 
 		// Set poor contrast: black text on black background.
 		await expect( textButton ).toBeVisible();
@@ -191,16 +196,16 @@ test.describe( 'Contrast Checker', () => {
 		await backgroundButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
 
-		// Verify the badge appears on both color controls.
-		await expect( typographyBadge ).toBeVisible();
-		await expect( backgroundBadge ).toBeVisible();
+		// Verify the warning appears on both color controls.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
 
 		// Fix contrast: change background to white while popover is still open.
 		await page.getByRole( 'option', { name: 'White' } ).click();
 
-		// Verify the badge disappears once contrast is sufficient.
-		await expect( typographyBadge ).toBeHidden();
-		await expect( backgroundBadge ).toBeHidden();
+		// Verify the warning disappears once contrast is sufficient.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 
 		await backgroundButton.click();
 	} );
@@ -230,8 +235,8 @@ test.describe( 'Contrast Checker', () => {
 				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} );
 
-		const typographyBadge = typographyPanel.locator( BADGE_SELECTOR );
-		const backgroundBadge = backgroundPanel.locator( BADGE_SELECTOR );
+		const typographyWarning = typographyPanel.locator( WARNING_SELECTOR );
+		const backgroundWarning = backgroundPanel.locator( WARNING_SELECTOR );
 
 		const textButton = typographyPanel.getByRole( 'button', {
 			name: 'Color',
@@ -251,9 +256,9 @@ test.describe( 'Contrast Checker', () => {
 		await page.getByRole( 'option', { name: 'Black' } ).click();
 		await backgroundButton.click();
 
-		// Verify the badge appears on both color controls.
-		await expect( typographyBadge ).toBeVisible();
-		await expect( backgroundBadge ).toBeVisible();
+		// Verify the warning appears on both color controls.
+		await expect( typographyWarning ).toBeVisible();
+		await expect( backgroundWarning ).toBeVisible();
 
 		// The full warning message is shown inside the color popover.
 		await backgroundButton.click();
@@ -288,8 +293,8 @@ test.describe( 'Contrast Checker', () => {
 				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} );
 
-		const typographyBadge = typographyPanel.locator( BADGE_SELECTOR );
-		const backgroundBadge = backgroundPanel.locator( BADGE_SELECTOR );
+		const typographyWarning = typographyPanel.locator( WARNING_SELECTOR );
+		const backgroundWarning = backgroundPanel.locator( WARNING_SELECTOR );
 
 		const textButton = typographyPanel.getByRole( 'button', {
 			name: 'Color',
@@ -309,8 +314,8 @@ test.describe( 'Contrast Checker', () => {
 		await page.getByRole( 'option', { name: 'White' } ).click();
 		await backgroundButton.click();
 
-		// No badge should appear on either control — contrast is sufficient.
-		await expect( typographyBadge ).toBeHidden();
-		await expect( backgroundBadge ).toBeHidden();
+		// No warning should appear on either control — contrast is sufficient.
+		await expect( typographyWarning ).toBeHidden();
+		await expect( backgroundWarning ).toBeHidden();
 	} );
 } );

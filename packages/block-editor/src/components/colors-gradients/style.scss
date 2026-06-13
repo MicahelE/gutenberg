@@ -131,10 +131,10 @@ $swatch-gap: 12px;
 		max-width: calc(100% - ($button-size-next-default-40px + $grid-unit-05));
 	}
 
-	// Reserve space for the "Low contrast" badge which replaces the
-	// reset button when a contrast warning is active.
-	> button.has-contrast-badge .block-editor-panel-color-gradient-settings__color-name {
-		max-width: calc(100% - (110px + $grid-unit));
+	// Reserve extra space for the always-visible contrast warning icon,
+	// which sits alongside the hover-revealed reset button.
+	> button.has-contrast-warning .block-editor-panel-color-gradient-settings__color-name {
+		max-width: calc(100% - ($button-size-next-default-40px + $button-size-small + $grid-unit));
 	}
 }
 
@@ -170,27 +170,32 @@ $swatch-gap: 12px;
 		// Show reset button on devices that do not support hover.
 		opacity: 1;
 	}
+
+	// While a contrast warning is in effect the warning icon occupies the
+	// far-right slot, so the reset button shifts left to sit beside it.
+	.block-editor-panel-color-gradient-settings__dropdown.has-contrast-warning + & {
+		right: $button-size-small + $grid-unit-05;
+	}
 }
 
-// "Low contrast" badge shown in place of the reset button when the
-// color selection has insufficient contrast. It is a non-interactive
-// status indicator; clicks pass through to the underlying control
-// toggle. The value can still be reset from the ToolsPanel menu or
-// cleared within the color popover.
-.block-editor-panel-color-gradient-settings__contrast-badge {
+// Icon-only "Low contrast" warning shown to the right of the color
+// control toggle whenever the selection has insufficient contrast.
+// Unlike the reset button it stays visible without hover. It is not a
+// menu; activating it opens the color picker popover (where the full
+// warning notice lives), so it doubles as a shortcut to the fix. The
+// accessible name and hover/focus tooltip come from the button label.
+.block-editor-panel-color-gradient-settings__contrast-warning {
 	position: absolute;
-	// Sit where the reset button would otherwise render, inset
-	// $grid-unit from the right edge.
-	right: $grid-unit;
-	top: 50%;
-	transform: translateY(-50%);
-	pointer-events: none;
-	// Pin the badge font size to match the badge used in the block
-	// card, rather than letting it inherit or resolve to the toggle
-	// button's 13px font size.
-	&,
-	.components-badge__flex-wrapper {
-		font-size: $font-size-small;
+	right: 0;
+	top: $grid-unit;
+	margin: auto $grid-unit auto;
+
+	&.block-editor-panel-color-gradient-settings__contrast-warning {
+		border-radius: $radius-small;
+	}
+
+	svg {
+		fill: $alert-yellow;
 	}
 }
 
