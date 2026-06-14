@@ -1,0 +1,1 @@
+import{u as e}from"./use-memo-one.esm-CG79qiI_.js";import{t}from"./index-ByiF_c2E.js";import{r as o}from"./iframe-BQyJjPY_.js";function useThrottle(r,s,m){const u=e(()=>t(r,s??0,m),[r,s,m]);return o.useEffect(()=>()=>u.cancel(),[u]),u}export{useThrottle as u};

@@ -1,0 +1,1 @@
+@layer wp-ui{@layer utilities,components,compositions,overrides;@layer components{._wrapper_i7brb_5{--wp-ui-textarea-min-height: 40px}._textarea_i7brb_9{min-height:calc(var(--wp-ui-textarea-min-height) - 2px);resize:block}}@layer compositions{._wrapper_i7brb_5{--wp-ui-input-padding-block: 9.9px;height:auto;line-height:1.4}}}
